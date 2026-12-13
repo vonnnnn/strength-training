@@ -72,8 +72,8 @@ struct ExerciseListView: View {
             return base.filter { extraIDs.contains($0.id) }
         }
         if dayType == .fullBody {
-            return [(.arms.displayName, DayType.arms.upliftInk, exercises(in: .arms)),
-                    (.legs.displayName, DayType.legs.upliftInk, exercises(in: .legs))]
+            return [(DayType.arms.displayName, DayType.arms.upliftInk, exercises(in: .arms)),
+                    (DayType.legs.displayName, DayType.legs.upliftInk, exercises(in: .legs))]
         }
         let other: DayType = dayType == .arms ? .legs : .arms
         let crossDay = exercises(in: other)

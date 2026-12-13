@@ -54,11 +54,11 @@ struct ContentView: View {
                 workoutViewModel = WorkoutViewModel(modelContext: modelContext, healthKitService: healthKitService)
             }
         }
-        .task {
-            if healthKitService.isAvailable && healthKitService.authorizationStatus == nil {
-                _ = await healthKitService.requestAuthorization()
-            }
-        }
+        // Do not request HealthKit authorization automatically at launch:
+        // the unsigned / re-signed build has no HealthKit entitlement, and
+        // asking for it on launch is a launch-time failure risk. The user
+        // can connect Apple Health later from Settings, or it is requested
+        // when a workout starts.
     }
 }
 

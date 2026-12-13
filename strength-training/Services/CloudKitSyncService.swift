@@ -19,7 +19,9 @@ final class CloudKitSyncService {
     init() {
         lastSyncDate = UserDefaults.standard.object(forKey: "lastCloudKitSyncDate") as? Date
         setupObservers()
-        Task { await checkAccountStatus() }
+        // Local-only build: do not touch CloudKit at launch. There is no
+        // iCloud container / entitlement in the re-signed build, so do not
+        // call CKContainer.default() until the Settings screen asks for it.
     }
 
     deinit {

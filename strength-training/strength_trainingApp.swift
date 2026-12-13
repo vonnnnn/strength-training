@@ -19,9 +19,11 @@ struct strength_trainingApp: App {
             ExerciseRecord.self,
             SetRecord.self
         ])
+        // Local-only build: do not use CloudKit, so the app can launch
+        // without the original author's iCloud container / entitlements.
         let config = ModelConfiguration(
             schema: schema,
-            cloudKitDatabase: .automatic
+            cloudKitDatabase: .none
         )
         do {
             container = try ModelContainer(for: schema, configurations: [config])

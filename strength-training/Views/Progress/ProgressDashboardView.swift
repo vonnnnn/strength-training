@@ -83,8 +83,8 @@ private struct ProgressDashboardContent: View {
                 .tracking(0.4)
                 .foregroundStyle(Color.uplift.fgMuted)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Num(TodayStats.formatVolume(viewModel.totalVolume), size: 42)
-                Text("磅")
+                Num(WeightUnit.current.formatVolume(viewModel.totalVolume), size: 42)
+                Text(WeightUnit.current.displayName)
                     .font(.uplift.text(18, weight: .medium))
                     .foregroundStyle(Color.uplift.fgMuted)
                 Spacer()
@@ -112,7 +112,7 @@ private struct ProgressDashboardContent: View {
     }
 
     private var headlineAccessibility: String {
-        var label = "Total volume \(TodayStats.formatVolume(viewModel.totalVolume))磅"
+        var label = "Total volume \(WeightUnit.current.formatVolume(viewModel.totalVolume))\(WeightUnit.current.displayName)"
         if let delta = viewModel.totalVolumeDeltaPercent {
             label += "，较上一周期\(delta >= 0 ? "上升" : "下降") \(abs(Int(delta.rounded())))%"
         }
@@ -122,8 +122,8 @@ private struct ProgressDashboardContent: View {
     private var strengthScoreCard: some View {
         HStack(spacing: 14) {
             Stat(label: "力量评分",
-                 value: TodayStats.formatVolume(viewModel.strengthScore),
-                 unit: "磅 预估 1RM")
+                 value: WeightUnit.current.formatVolume(viewModel.strengthScore),
+                 unit: "\(WeightUnit.current.displayName) 预估 1RM")
             Spacer()
             let trend = viewModel.strengthScoreTrend
             HStack(spacing: 3) {
@@ -136,7 +136,7 @@ private struct ProgressDashboardContent: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
             .background(Capsule().fill(trendColor(trend).opacity(0.16)))
-            .accessibilityLabel("与一个月前相比：\(Int(viewModel.strengthScoreDelta.rounded())) 磅")
+            .accessibilityLabel("与一个月前相比：\(WeightUnit.current.format(viewModel.strengthScoreDelta)) \(WeightUnit.current.displayName)")
         }
         .padding(16)
         .background {
@@ -216,11 +216,11 @@ private struct LiftProgressRow: View {
                 .frame(height: 4)
             }
             VStack(alignment: .trailing, spacing: 2) {
-                Text(StepperLogic.format(lift.topWeight))
+                Text(WeightUnit.current.format(lift.topWeight))
                     .font(.uplift.mono(16, weight: .semibold))
                     .foregroundStyle(Color.uplift.fg)
                 if let delta = lift.deltaInRange, delta != 0 {
-                    Text("\(delta > 0 ? "+" : "")\(StepperLogic.format(delta)) 磅")
+                    Text("\(delta > 0 ? "+" : "")\(WeightUnit.current.format(delta)) \(WeightUnit.current.displayName)")
                         .font(.uplift.mono(11, weight: .semibold))
                         .foregroundStyle(delta > 0 ? Color.uplift.up : Color.uplift.down)
                 } else {
@@ -250,9 +250,9 @@ private struct LiftProgressRow: View {
     }
 
     private var rowAccessibility: String {
-        var label = "\(lift.exercise.name)，最大重量 \(StepperLogic.format(lift.topWeight))磅"
+        var label = "\(lift.exercise.name)，最大重量 \(WeightUnit.current.formatWithUnit(lift.topWeight))"
         if let delta = lift.deltaInRange, delta != 0 {
-            label += "，较区间内\(delta > 0 ? "上升" : "下降") \(StepperLogic.format(abs(delta)))磅"
+            label += "，较区间内\(delta > 0 ? "上升" : "下降") \(WeightUnit.current.format(abs(delta)))\(WeightUnit.current.displayName)"
         }
         if lift.hasPRInRange { label += "，个人纪录" }
         return label

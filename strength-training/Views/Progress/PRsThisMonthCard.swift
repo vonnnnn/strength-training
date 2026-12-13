@@ -38,7 +38,7 @@ struct PRsThisMonthCard: View {
                             Text(pr.exerciseName)
                                 .font(.uplift.text(14, weight: .medium))
                                 .foregroundStyle(Color.uplift.fg)
-                            Text("\(pr.type.displayName)：\(pr.value, specifier: "%.0f") 磅")
+                            Text("\(pr.type.displayName)：\(WeightUnit.current.format(pr.value)) \(WeightUnit.current.displayName)")
                                 .font(.uplift.text(11, weight: .medium))
                                 .foregroundStyle(Color.uplift.fgMuted)
                         }

@@ -71,11 +71,11 @@ struct PRCelebrationView: View {
                     .foregroundStyle(Color.uplift.pr)
                     .padding(.top, 8)
 
-                Num(StepperLogic.format(context.weight), size: 120)
+                Num(WeightUnit.current.format(context.weight), size: 120)
                     .scaleEffect(appeared ? 1 : 0.85)
                     .padding(.top, 2)
 
-                Text("磅 × \(context.reps) rep\(context.reps == 1 ? "" : "s")")
+                Text("\(WeightUnit.current.displayName) × \(context.reps) rep\(context.reps == 1 ? "" : "s")")
                     .font(.uplift.text(18, weight: .medium))
                     .kerning(-0.2)
                     .foregroundStyle(Color.uplift.fgMuted)
@@ -88,7 +88,7 @@ struct PRCelebrationView: View {
 
                 (
                     Text("预估 1RM ").font(.uplift.text(13, weight: .medium))
-                    + Text("\(Int(context.e1RM.rounded())) 磅").font(.uplift.mono(13, weight: .semibold))
+                    + Text("\(WeightUnit.current.format(context.e1RM)) \(WeightUnit.current.displayName)").font(.uplift.mono(13, weight: .semibold))
                 )
                 .foregroundStyle(Color.uplift.fgMuted)
                 .padding(.top, 4)
@@ -117,7 +117,7 @@ struct PRCelebrationView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(
-            "个人纪录：\(context.exerciseName)，\(StepperLogic.format(context.weight))磅 × \(context.reps) 次。"
+            "个人纪录：\(context.exerciseName)，\(WeightUnit.current.formatWithUnit(context.weight)) × \(context.reps) 次。"
         )
         .onAppear {
             HapticService.workoutCompleted()
@@ -129,12 +129,12 @@ struct PRCelebrationView: View {
     /// (a rep-driven PR at equal/lower weight has no meaningful weight gain).
     private var deltaPillText: String {
         if context.weightDelta > 0 {
-            return "+\(StepperLogic.format(context.weightDelta)) 磅"
+            return "+\(WeightUnit.current.format(context.weightDelta)) \(WeightUnit.current.displayName)"
         }
         let e1rmDelta = context.e1RM - E1RM.estimate(
             weightLbs: context.previousWeight, reps: context.previousReps
         )
-        return "+\(StepperLogic.format(e1rmDelta)) 磅 预估 1RM"
+        return "+\(WeightUnit.current.format(e1rmDelta)) \(WeightUnit.current.displayName) 预估 1RM"
     }
 
     private var deltaCard: some View {
@@ -171,7 +171,7 @@ struct PRCelebrationView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "上次最佳：\(StepperLogic.format(context.previousWeight))磅 × \(context.previousReps) 次，\(context.previousDateLabel)，提升 \(deltaPillText)。"
+            "上次最佳：\(WeightUnit.current.formatWithUnit(context.previousWeight)) × \(context.previousReps) 次，\(context.previousDateLabel)，提升 \(deltaPillText)。"
         )
     }
 }

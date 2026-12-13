@@ -23,7 +23,7 @@ struct ThisWeekCard: View {
                         .foregroundStyle(Color.uplift.fgMuted)
                 }
                 (
-                    Text("\(volumeText) 磅").font(.uplift.mono(12, weight: .medium))
+                    Text("\(volumeText) \(WeightUnit.current.displayName)").font(.uplift.mono(12, weight: .medium))
                     + Text(" · ").font(.uplift.text(12, weight: .medium))
                     + Text("\(setCount) 组").font(.uplift.text(12, weight: .medium))
                 )
@@ -79,7 +79,7 @@ struct ThisWeekCard: View {
 
     private var statsAccessibilityLabel: String {
         let plural = sessionCount == 1 ? "" : "s"
-        return "本周 \(sessionCount) 次训练，\(volumeText)磅，\(setCount) 组"
+        return "本周 \(sessionCount) 次训练，\(volumeText)\(WeightUnit.current.displayName)，\(setCount) 组"
     }
 
     private var weekAccessibilityLabel: String {

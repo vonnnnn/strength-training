@@ -27,6 +27,11 @@ struct SettingsView: View {
     @AppStorage("progressionAggressiveness")
     private var aggressiveness: String = ProgressionAggressiveness.moderate.rawValue
 
+    /// Weight display unit: kilograms (default) or pounds. Storage stays
+    /// in pounds; only display and input convert.
+    @AppStorage("weightUnit")
+    private var weightUnit: String = WeightUnit.kg.rawValue
+
     var body: some View {
         NavigationStack {
             List {
@@ -48,7 +53,7 @@ struct SettingsView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Label("Apple 健康未授权", systemImage: "exclamationmark.triangle")
                                     .foregroundStyle(Color.uplift.customBadge)
-                                Text("请前往“设置 > 隐私与安全性 > 健康”授予权限。")
+                                Text("请前往“设置 > 隐私与安全性 > 健康”授予权限。重签安装的版本需在重签工具中勾选 HealthKit 权限，否则无法授权，心率和热量也不会显示。")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -60,7 +65,24 @@ struct SettingsView: View {
                 } header: {
                     sectionHeader("健康")
                 } footer: {
-                    sectionFooter("连接后，训练会保存到 Apple 健康，用于活动圆环和健身记录。")
+                    sectionFooter("连接后，训练会保存到 Apple 健康，用于活动圆环和健身记录。未连接时训练时间仍按本地计时显示，心率和热量不显示。重签安装时需在重签工具中勾选 HealthKit 权限。")
+                }
+                .listRowBackground(Color.uplift.surface1)
+
+                Section {
+                    UpliftSegmentedControl(
+                        segments: WeightUnit.allCases.map { unit in
+                            UpliftSegment(id: unit.rawValue, label: unit.displayName)
+                        },
+                        selection: $weightUnit
+                    )
+                    .listRowInsets(EdgeInsets())
+                    .padding(.vertical, 4)
+                    .listRowBackground(Color.clear)
+                } header: {
+                    sectionHeader("重量单位")
+                } footer: {
+                    sectionFooter("公斤模式步进 2.5 公斤，磅模式步进 5 磅。切换后所有重量显示和输入都会跟着变，已有数据不受影响。")
                 }
                 .listRowBackground(Color.uplift.surface1)
 

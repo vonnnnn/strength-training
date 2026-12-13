@@ -146,7 +146,7 @@ private struct DrillDownContent: View {
                         .font(.uplift.text(11, weight: .semibold))
                         .tracking(0.3)
                         .foregroundStyle(Color.uplift.fgMuted)
-                    Num("\(Int((viewModel.allTimeE1RM ?? 0).rounded()))", size: 18, weight: .semibold)
+                    Num(WeightUnit.current.format(viewModel.allTimeE1RM ?? 0), size: 18, weight: .semibold)
                 }
             }
             .padding(16)
@@ -155,7 +155,7 @@ private struct DrillDownContent: View {
                     .fill(Color.uplift.surface1)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("个人最佳：\(StepperLogic.format(best.weight)) 磅 × \(best.reps) 次，预估 1RM \(Int((viewModel.allTimeE1RM ?? 0).rounded())) 磅")
+            .accessibilityLabel("个人最佳：\(WeightUnit.current.formatWithUnit(best.weight)) × \(best.reps) 次，预估 1RM \(WeightUnit.current.format(viewModel.allTimeE1RM ?? 0)) \(WeightUnit.current.displayName)")
         }
     }
 
@@ -270,7 +270,7 @@ private struct DrillDownContent: View {
                         .fill(Color.uplift.surface1)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(PrevSessionsStripData.relativeLabel(for: session.date))，\(session.sets) 组，最大重量组 \(StepperLogic.format(session.topWeight))磅 × \(session.topReps) 次\(session.isPR ? "，个人纪录" : "")")
+                .accessibilityLabel("\(PrevSessionsStripData.relativeLabel(for: session.date))，\(session.sets) 组，最大重量组 \(WeightUnit.current.formatWithUnit(session.topWeight)) × \(session.topReps) 次\(session.isPR ? "，个人纪录" : "")")
             }
         }
     }

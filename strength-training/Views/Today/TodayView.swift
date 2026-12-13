@@ -229,7 +229,7 @@ struct TodayView: View {
             } label: {
                 YesterdayCard(
                     dayType: recent.dayType,
-                    volumeText: TodayStats.formatVolume(SessionMath.volume(of: recent)),
+                    volumeText: WeightUnit.current.formatVolume(SessionMath.volume(of: recent)),
                     setCount: SessionMath.setCount(of: recent),
                     prCount: SessionMath.e1RMPRCount(for: recent, allSessions: completedSessions)
                 )
@@ -243,7 +243,7 @@ struct TodayView: View {
             SectionHeader("本周")
             ThisWeekCard(
                 sessionCount: weekSessions.count,
-                volumeText: TodayStats.formatVolume(weekSessions.reduce(0) { $0 + SessionMath.volume(of: $1) }),
+                volumeText: WeightUnit.current.formatVolume(weekSessions.reduce(0) { $0 + SessionMath.volume(of: $1) }),
                 setCount: weekSessions.reduce(0) { $0 + SessionMath.setCount(of: $1) },
                 cells: TodayStats.weekCells(sessions: weekSessions.map { ($0.date, $0.dayType) })
             )

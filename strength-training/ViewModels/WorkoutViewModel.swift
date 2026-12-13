@@ -53,6 +53,36 @@ final class WorkoutViewModel {
     private var celebratedExerciseIDsThisSession: Set<UUID> = []
     let healthKitService: HealthKitWorkoutService
 
+    /// Local workout clock, independent of HealthKit: the re-signed build
+    /// may have no HealthKit entitlement, so the HealthKit session (and
+    /// its timer) may never start. The top card must still show how long
+    /// the user has been training. Counts from the active session's date.
+    var localElapsedSeconds: TimeInterval = 0
+    private var localTimer: Timer?
+    private var localTimerStart: Date?
+
+    /// Elapsed time to show: HealthKit's if it is running, otherwise the
+    /// local clock. Never 0:00 mid-workout because HealthKit didn't start.
+    var displayElapsedSeconds: TimeInterval {
+        max(healthKitService.elapsedSeconds, localElapsedSeconds)
+    }
+
+    private func startLocalTimer(from date: Date = Date()) {
+        stopLocalTimer()
+        localTimerStart = date
+        localElapsedSeconds = max(0, Date().timeIntervalSince(date))
+        localTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            guard let self, let start = self.localTimerStart else { return }
+            self.localElapsedSeconds = Date().timeIntervalSince(start)
+        }
+    }
+
+    private func stopLocalTimer() {
+        localTimer?.invalidate()
+        localTimer = nil
+        localTimerStart = nil
+    }
+
     // MARK: - Cancel / Abandon Workout State
 
     var showCancelConfirmation = false
@@ -93,6 +123,11 @@ final class WorkoutViewModel {
         descriptor.fetchLimit = 1
 
         activeSession = try? modelContext.fetch(descriptor).first
+        if let session = activeSession {
+            // Reopened mid-workout: keep the local clock running from the
+            // session's start, even if HealthKit never started.
+            startLocalTimer(from: session.date)
+        }
     }
 
     /// Auto-complete any sessions from previous days that were never finished.
@@ -119,6 +154,7 @@ final class WorkoutViewModel {
         if let suspended = suspendedSession, suspended.dayType == dayType {
             activeSession = suspended
             suspendedSession = nil
+            startLocalTimer(from: Date().addingTimeInterval(-localElapsedSeconds))
             healthKitService.resumeWorkout()
             return
         }
@@ -135,6 +171,7 @@ final class WorkoutViewModel {
         try? modelContext.save()
         activeSession = session
         celebratedExerciseIDsThisSession = []
+        startLocalTimer(from: session.date)
         startHealthKitWorkout()
     }
 
@@ -142,6 +179,7 @@ final class WorkoutViewModel {
     func suspendSession() {
         suspendedSession = activeSession
         activeSession = nil
+        stopLocalTimer()
         healthKitService.pauseWorkout()
     }
 
@@ -208,7 +246,9 @@ final class WorkoutViewModel {
     // MARK: - HealthKit Disposal
 
     private func resolveHealthKitDisposal(_ action: PendingAction) {
-        let elapsed = healthKitService.elapsedSeconds
+        // Use the displayed elapsed time: the HealthKit clock may never
+        // have started on a re-signed build without the entitlement.
+        let elapsed = displayElapsedSeconds
         if elapsed >= 300 {
             pendingAction = action
             healthKitDecisionMade = false
@@ -232,12 +272,14 @@ final class WorkoutViewModel {
             try? modelContext.save()
             activeSession = session
             celebratedExerciseIDsThisSession = []
+            startLocalTimer(from: session.date)
             startHealthKitWorkout()
         }
     }
 
     func finishSession() {
         guard let session = activeSession, !session.isCompleted else { return }
+        stopLocalTimer()
         session.isCompleted = true
         let capturedSession = session
         // Don't nil activeSession here — keep the workout screen visible as a

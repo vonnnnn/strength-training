@@ -61,7 +61,7 @@ struct WorkoutSummaryView: View {
 
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 20) {
                 BigStat(label: "时长", value: durationText, unit: durationText == "—" ? nil : "分钟")
-                BigStat(label: "总重量", value: TodayStats.formatVolume(SessionMath.volume(of: session)), unit: "磅")
+                BigStat(label: "总重量", value: WeightUnit.current.formatVolume(SessionMath.volume(of: session)), unit: WeightUnit.current.displayName)
                 BigStat(label: "组数", value: "\(SessionMath.setCount(of: session))")
                 BigStat(label: "个人纪录", value: "\(prCount)", tone: prCount > 0 ? .uplift.pr : .uplift.fg)
             }

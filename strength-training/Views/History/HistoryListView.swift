@@ -115,7 +115,7 @@ private struct HistoryContent: View {
         return HStack(spacing: 12) {
             SummaryStat(label: "本月", value: "\(monthSessions.count)", unit: "sessions")
             Rectangle().fill(Color.uplift.hairline).frame(width: 1)
-            SummaryStat(label: "总重量", value: TodayStats.formatCompactVolume(monthVolume), unit: "磅")
+            SummaryStat(label: "总重量", value: WeightUnit.current.formatCompactVolume(monthVolume), unit: WeightUnit.current.displayName)
             Rectangle().fill(Color.uplift.hairline).frame(width: 1)
             SummaryStat(label: "个人纪录", value: "\(monthPRs)", tone: .uplift.pr)
         }
@@ -171,7 +171,7 @@ private struct HistorySessionRow: View {
                     Text(session.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
                         .font(.uplift.text(12, weight: .medium))
                     + Text(" · ").font(.uplift.text(12, weight: .medium))
-                    + Text("\(TodayStats.formatVolume(SessionMath.volume(of: session))) 磅")
+                    + Text("\(WeightUnit.current.formatVolume(SessionMath.volume(of: session))) \(WeightUnit.current.displayName)")
                         .font(.uplift.mono(12, weight: .medium))
                     + Text(" · ").font(.uplift.text(12, weight: .medium))
                     + Text("\(SessionMath.setCount(of: session)) 组")
@@ -187,7 +187,7 @@ private struct HistorySessionRow: View {
 
     private var rowAccessibilityLabel: String {
         var label = "\(session.dayType.displayName), \(session.date.formatted(.dateTime.weekday(.wide).month(.wide).day()))"
-        label += "，\(TodayStats.formatVolume(SessionMath.volume(of: session)))磅，\(SessionMath.setCount(of: session)) 组"
+        label += "，\(WeightUnit.current.formatVolume(SessionMath.volume(of: session)))\(WeightUnit.current.displayName)，\(SessionMath.setCount(of: session)) 组"
         if prCount > 0 {
             label += "，\(prCount) 个个人纪录"
         }

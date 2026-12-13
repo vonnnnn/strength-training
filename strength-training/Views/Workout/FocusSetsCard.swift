@@ -72,7 +72,7 @@ struct FocusSetsCard: View {
                     .foregroundStyle(Color.uplift.fg)
             }
             Spacer()
-            Text(StepperLogic.format(set.weightLbs))
+            Text(WeightUnit.current.format(set.weightLbs))
                 .font(.uplift.mono(14, weight: .semibold))
                 .foregroundStyle(Color.uplift.weightTint)
                 .frame(width: 64, alignment: .trailing)
@@ -84,7 +84,7 @@ struct FocusSetsCard: View {
         .padding(.vertical, 10)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("第 \(set.setNumber) 组，\(StepperLogic.format(set.weightLbs))磅，\(set.reps) 次")
+        .accessibilityLabel("第 \(set.setNumber) 组，\(WeightUnit.current.formatWithUnit(set.weightLbs))，\(set.reps) 次")
         .swipeToDelete { onDelete(set) }
     }
 }

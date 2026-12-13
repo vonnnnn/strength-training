@@ -23,7 +23,7 @@ struct YesterdayCard: View {
                     .kerning(-0.2)
                     .foregroundStyle(Color.uplift.fg)
                 (
-                    Text("\(volumeText) 磅").font(.uplift.mono(12, weight: .medium))
+                    Text("\(volumeText) \(WeightUnit.current.displayName)").font(.uplift.mono(12, weight: .medium))
                     + Text(" · ").font(.uplift.text(12, weight: .medium))
                     + Text("\(setCount) 组").font(.uplift.text(12, weight: .medium))
                 )
@@ -60,7 +60,7 @@ struct YesterdayCard: View {
     }
 
     private var cardAccessibilityLabel: String {
-        var label = "\(dayType.displayName), \(volumeText)磅, \(setCount) 组"
+        var label = "\(dayType.displayName), \(volumeText)\(WeightUnit.current.displayName), \(setCount) 组"
         if prCount > 0 {
             let plural = prCount == 1 ? "" : "s"
             label += "，\(prCount) 个个人纪录"

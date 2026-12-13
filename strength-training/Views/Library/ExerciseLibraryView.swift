@@ -11,13 +11,25 @@ struct ExerciseLibraryView: View {
     @Query(sort: \Exercise.sortOrder) private var allExercises: [Exercise]
     @State private var showAddSheet = false
     @State private var searchText = ""
+    /// Selected library group: "all" or a MuscleGroupCategory rawValue.
+    @State private var selectedGroup = "all"
 
-    private func exercises(for dayType: DayType) -> [Exercise] {
+    private func exercises(for category: MuscleGroupCategory) -> [Exercise] {
         allExercises.filter { exercise in
-            exercise.dayType == dayType
+            exercise.muscleCategory == category
                 && (searchText.isEmpty
                     || exercise.name.localizedCaseInsensitiveContains(searchText))
         }
+    }
+
+    private var visibleCategories: [MuscleGroupCategory] {
+        if selectedGroup == "all" { return MuscleGroupCategory.allCases }
+        return MuscleGroupCategory.allCases.filter { $0.rawValue == selectedGroup }
+    }
+
+    private var groupSegments: [UpliftSegment] {
+        [UpliftSegment(id: "all", label: "全部")]
+            + MuscleGroupCategory.allCases.map { UpliftSegment(id: $0.rawValue, label: $0.displayName) }
     }
 
     var body: some View {
@@ -28,8 +40,13 @@ struct ExerciseLibraryView: View {
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 4, trailing: 20))
 
-                ForEach(DayType.allCases.filter { $0 != .fullBody }) { dayType in
-                    let matching = exercises(for: dayType)
+                UpliftSegmentedControl(segments: groupSegments, selection: $selectedGroup)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 4, trailing: 20))
+
+                ForEach(visibleCategories) { category in
+                    let matching = exercises(for: category)
                     if !matching.isEmpty {
                         Section {
                             ForEach(matching) { exercise in
@@ -55,9 +72,9 @@ struct ExerciseLibraryView: View {
                         } header: {
                             HStack(spacing: 8) {
                                 Circle()
-                                    .fill(dayType.upliftInk)
+                                    .fill(Color.uplift.accent)
                                     .frame(width: 8, height: 8)
-                                Text(dayType.displayName)
+                                Text(category.displayName)
                                     .textCase(.uppercase)
                                     .font(.uplift.text(11, weight: .bold))
                                     .tracking(0.6)
@@ -72,7 +89,7 @@ struct ExerciseLibraryView: View {
                 }
 
                 if !searchText.isEmpty,
-                   DayType.allCases.filter({ $0 != .fullBody }).allSatisfy({ exercises(for: $0).isEmpty }) {
+                   MuscleGroupCategory.allCases.allSatisfy({ exercises(for: $0).isEmpty }) {
                     Text("没有匹配结果")
                         .font(.uplift.text(13, weight: .medium))
                         .foregroundStyle(Color.uplift.fgDim)

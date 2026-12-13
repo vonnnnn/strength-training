@@ -38,7 +38,7 @@ enum FocusTargetLogic {
             switch suggestion.basis {
             case .consistent:
                 let delta = suggestion.targetWeight - lastBest.weight
-                if delta > 0 { weightDelta = "+\(StepperLogic.format(delta)) 磅" }
+                if delta > 0 { weightDelta = "+\(WeightUnit.current.format(delta)) \(WeightUnit.current.displayName)" }
             case .improving:
                 let delta = suggestion.targetReps - lastBest.reps
                 if delta > 0 { repsDelta = "+\(delta)" }

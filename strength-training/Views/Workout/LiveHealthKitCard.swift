@@ -5,21 +5,41 @@
 
 import SwiftUI
 
-/// HealthKitCard fed by the live workout service. Renders only while a
-/// HealthKit session is active or has accumulated time (same visibility
-/// rule as the old metrics banner). The @Observable service already ticks
-/// elapsedSeconds/heartRate/activeCalories once per second, so reading them
-/// here re-renders the card without any extra clock.
+/// Live-metrics tile bar for the in-workout screens.
+///
+/// The elapsed time comes from the workout's own local clock
+/// (`localElapsed`), not only from HealthKit: on a re-signed build the
+/// HealthKit entitlement may be missing, so the HealthKit session (and
+/// its timer) may never start — but the user still needs to see how
+/// long they have been training. Heart rate / calories still come from
+/// HealthKit when it is connected; otherwise they stay "—" / 0 and a
+/// note explains why, instead of silently showing 0:00.
 struct LiveHealthKitCard: View {
     let service: HealthKitWorkoutService
+    /// Local elapsed seconds from WorkoutViewModel.displayElapsedSeconds.
+    var localElapsed: TimeInterval = 0
+
+    private var elapsed: TimeInterval {
+        max(service.elapsedSeconds, localElapsed)
+    }
+
+    private var healthKitConnected: Bool {
+        service.authorizationStatus == true
+    }
 
     var body: some View {
-        if service.isSessionActive || service.elapsedSeconds > 0 {
+        VStack(alignment: .leading, spacing: 6) {
             HealthKitCard(
                 bpm: service.heartRate.map { Int($0.rounded()) },
                 kcal: Int(service.activeCalories.rounded()),
-                elapsed: WorkoutFormat.elapsed(service.elapsedSeconds)
+                elapsed: WorkoutFormat.elapsed(elapsed)
             )
+            if !healthKitConnected {
+                Text("Apple 健康未连接，心率和热量不显示；时间按本地计时。可在设置里连接 Apple 健康（重签安装时需在重签工具中勾选 HealthKit 权限）。")
+                    .font(.uplift.text(11, weight: .medium))
+                    .foregroundStyle(Color.uplift.fgMuted)
+                    .padding(.horizontal, 4)
+            }
         }
     }
 }

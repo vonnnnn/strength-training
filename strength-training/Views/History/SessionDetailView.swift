@@ -93,7 +93,7 @@ struct SessionDetailView: View {
             Stat(label: "时长",
                  value: healthStats.map { "\(max(1, Int(($0.duration / 60).rounded())))" } ?? "—",
                  unit: healthStats == nil ? nil : "分钟")
-            Stat(label: "总重量", value: TodayStats.formatVolume(SessionMath.volume(of: session)), unit: "磅")
+            Stat(label: "总重量", value: WeightUnit.current.formatVolume(SessionMath.volume(of: session)), unit: WeightUnit.current.displayName)
             Stat(label: "组数", value: "\(SessionMath.setCount(of: session))")
             Stat(label: "个人纪录", value: "\(prNames.count)", tone: prNames.isEmpty ? .uplift.fg : .uplift.pr)
         }
@@ -263,7 +263,7 @@ private struct LiftCard: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text("\(StepperLogic.format(topWeight)) 磅")
+                Text(WeightUnit.current.formatWithUnit(topWeight))
                     .font(.uplift.mono(14, weight: .semibold))
                     .foregroundStyle(Color.uplift.weightTint)
                 trendLine
@@ -322,7 +322,7 @@ private struct LiftCard: View {
         }
         .padding(.vertical, 9)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("第 \(set.setNumber) 组\(set.isWarmup ? "，热身" : "")，\(StepperLogic.format(set.weightLbs))磅，\(set.reps) 次")
+        .accessibilityLabel("第 \(set.setNumber) 组\(set.isWarmup ? "，热身" : "")，\(WeightUnit.current.formatWithUnit(set.weightLbs))，\(set.reps) 次")
     }
 
     // MARK: - Computations (ported verbatim from the old ExerciseHeaderRow)

@@ -38,7 +38,7 @@ enum PrevSessionsStripData {
             runs
                 .map { run in
                     let reps = run.reps.map(String.init).joined(separator: ", ")
-                    return "\(StepperLogic.format(run.weight))磅 × \(reps) 次"
+                    return "\(WeightUnit.current.formatWithUnit(run.weight)) × \(reps) 次"
                 }
                 .joined(separator: ", ")
         }

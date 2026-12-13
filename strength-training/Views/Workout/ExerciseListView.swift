@@ -76,7 +76,7 @@ struct ExerciseListView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         Color.clear.frame(height: 56)
-                        LiveHealthKitCard(service: workoutVM.healthKitService)
+                        LiveHealthKitCard(service: workoutVM.healthKitService, localElapsed: workoutVM.displayElapsedSeconds)
                             .padding(.horizontal, 20)
                         titleSection
                         progressBar

@@ -48,7 +48,7 @@ struct FocusView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 56)   // glass-header clearance
-                    LiveHealthKitCard(service: workoutVM.healthKitService)
+                    LiveHealthKitCard(service: workoutVM.healthKitService, localElapsed: workoutVM.displayElapsedSeconds)
                         .padding(.horizontal, 20)
                     titleSection
                     PrevSessionsStrip(entries: historyEntries)
@@ -164,10 +164,11 @@ struct FocusView: View {
 
     private func stepperFooter(_ focusVM: FocusViewModel) -> some View {
         @Bindable var vm = focusVM
+        let unit = WeightUnit.current
         return HStack(spacing: 10) {
             UpliftStepper(
-                label: "重量", unit: "磅",
-                value: $vm.weight, step: 5, range: 0...1000,
+                label: "重量", unit: unit.displayName,
+                value: $vm.weight, step: unit.step, range: 0...unit.maxInput,
                 targetDelta: focusVM.weightDelta,
                 onUserEdit: { focusVM.userEdited() },
                 icon: "scalemass.fill", iconTint: .uplift.weightTint
@@ -245,7 +246,7 @@ struct FocusView: View {
     }
 
     private func logSet(_ focusVM: FocusViewModel) {
-        workoutVM.addSet(exercise: exercise, weight: focusVM.weight, reps: Int(focusVM.reps))
+        workoutVM.addSet(exercise: exercise, weight: focusVM.weightLbs, reps: Int(focusVM.reps))
         focusVM.setLogged()
     }
 }

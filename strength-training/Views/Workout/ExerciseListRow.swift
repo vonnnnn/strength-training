@@ -69,7 +69,7 @@ struct ExerciseListRow: View {
         } else if let targetReps {
             return setsPrefix + Text("\(targetReps)").foregroundColor(.uplift.repsTint)
         } else if let targetWeight {
-            return setsPrefix + Text(StepperLogic.format(targetWeight)).foregroundColor(.uplift.weightTint)
+            return setsPrefix + Text(WeightUnit.current.format(targetWeight)).foregroundColor(.uplift.weightTint)
         }
         return setsPrefix + Text("—").foregroundColor(.uplift.fgMuted)
     }
@@ -77,11 +77,11 @@ struct ExerciseListRow: View {
     private var accessibilitySubtitle: String {
         let setsPart = lastSets.map { "\($0) 组，" } ?? ""
         if let targetWeight, let targetReps {
-            return "\(setsPart)\(StepperLogic.format(targetWeight))磅 × \(targetReps) 次"
+            return "\(setsPart)\(WeightUnit.current.formatWithUnit(targetWeight)) × \(targetReps) 次"
         } else if let targetReps {
             return "\(setsPart)\(targetReps) 次"
         } else if let targetWeight {
-            return "\(setsPart)\(StepperLogic.format(targetWeight))磅"
+            return "\(setsPart)\(WeightUnit.current.formatWithUnit(targetWeight))"
         }
         return "无记录"
     }

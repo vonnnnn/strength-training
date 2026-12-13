@@ -74,6 +74,13 @@ final class WorkoutViewModel {
     /// the most recently logged set.
     private var liveActivityExercise: Exercise?
 
+    // MARK: - Apple Watch
+
+    /// Mirrors the live workout to the watch over WatchConnectivity and
+    /// applies sets the user logs on the watch. The phone stays the
+    /// source of truth; the watch only displays state and sends commands.
+    let watchSyncService = WatchConnectivityService()
+
     // MARK: - Rest Timer
 
     /// Rest length between sets, in seconds. Changed in Settings
@@ -155,17 +162,68 @@ final class WorkoutViewModel {
     private func pushLiveActivityUpdate() {
         guard let state = liveActivityState(), let session = activeSession else { return }
         liveActivityService.sync(sessionId: session.id, state: state)
+        pushWatchUpdate()
+    }
+
+    // MARK: - Apple Watch plumbing
+
+    /// State the watch mirrors: today's split, current exercise, sets
+    /// logged, last set (prefill for the watch steppers), rest countdown,
+    /// elapsed time. Always returns a dictionary — with workoutActive
+    /// false when idle — so the watch can clear itself when a workout ends.
+    private func watchStateDictionary() -> [String: Any] {
+        guard let session = activeSession else {
+            return ["type": "state", "workoutActive": false]
+        }
+        let dayExercises = exercises(for: session.dayType).filter { !isExerciseHiddenInSession($0) }
+        let exercise = liveActivityExercise ?? dayExercises.first
+        let sets = exercise
+            .flatMap { currentRecord(for: $0)?.setsArray.sorted { $0.setNumber < $1.setNumber } } ?? []
+        let lastSet = sets.last
+        let index = exercise.flatMap { dayExercises.firstIndex(where: { $0.id == exercise.id }) } ?? 0
+        return [
+            "type": "state",
+            "workoutActive": true,
+            "dayLabel": session.dayType.displayName,
+            "exerciseId": exercise?.id.uuidString ?? "",
+            "exerciseName": exercise?.name ?? "训练中",
+            "exerciseIndex": index + 1,
+            "exerciseCount": dayExercises.count,
+            "setsCompleted": sets.count,
+            "lastWeightLbs": lastSet?.weightLbs ?? 0,
+            "lastReps": lastSet?.reps ?? 10,
+            "weightUnit": WeightUnit.current.rawValue,
+            "restActive": isResting,
+            "restRemaining": restRemainingSeconds,
+            "restTotal": restTotalSeconds,
+            "restFinished": restFinished,
+            "elapsedSeconds": Int(displayElapsedSeconds),
+            "exercises": dayExercises.map { ["id": $0.id.uuidString, "name": $0.name] },
+        ]
+    }
+
+    private func pushWatchUpdate() {
+        watchSyncService.push(watchStateDictionary())
+    }
+
+    private func exercise(withId id: UUID) -> Exercise? {
+        let descriptor = FetchDescriptor<Exercise>()
+        return (try? modelContext.fetch(descriptor))?.first { $0.id == id }
     }
 
     private func startLiveActivity(for session: WorkoutSession) {
         liveActivityExercise = exercises(for: session.dayType).first
         guard let state = liveActivityState() else { return }
         liveActivityService.start(sessionId: session.id, state: state)
+        pushWatchUpdate()
     }
 
     private func endLiveActivity() {
         endRest()
         liveActivityService.end()
+        // The watch clears to its idle screen whenever a workout ends,
+        // is suspended, or is cancelled.
+        watchSyncService.push(["type": "state", "workoutActive": false])
     }
 
     /// FocusView calls this when the user opens an exercise: the Live
@@ -214,9 +272,32 @@ final class WorkoutViewModel {
     init(modelContext: ModelContext, healthKitService: HealthKitWorkoutService) {
         self.modelContext = modelContext
         self.healthKitService = healthKitService
+        // Watch commands land here: a set logged on the watch is recorded
+        // exactly like a set logged on the phone (same rest countdown,
+        // same Live Activity update, same watch push back).
+        watchSyncService.onLogSet = { [weak self] id, weightLbs, reps in
+            guard let self, let exercise = self.exercise(withId: id) else { return }
+            self.addSet(exercise: exercise, weight: weightLbs, reps: reps)
+        }
+        watchSyncService.onSelectExercise = { [weak self] id in
+            guard let self, let exercise = self.exercise(withId: id) else { return }
+            self.setLiveActivityExercise(exercise)
+        }
+        watchSyncService.onSkipRest = { [weak self] in
+            self?.skipRest()
+        }
+        watchSyncService.stateProvider = { [weak self] in
+            self?.watchStateDictionary() ?? ["type": "state", "workoutActive": false]
+        }
+        watchSyncService.activate()
         healthKitService.checkAuthorization()
         healthKitService.cleanUpOrphanedState()
         resolveSessionState()
+        // No workout running: tell the watch to show its idle screen
+        // instead of a stale state from the last session.
+        if activeSession == nil {
+            watchSyncService.push(["type": "state", "workoutActive": false])
+        }
     }
 
     // MARK: - Session Lifecycle

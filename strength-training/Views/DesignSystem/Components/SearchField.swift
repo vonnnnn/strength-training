@@ -33,7 +33,7 @@ struct SearchField: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Clear search")
+                .accessibilityLabel("清除搜索")
             }
         }
         .padding(.horizontal, 12)
@@ -47,11 +47,11 @@ struct SearchField: View {
 
 #Preview("SearchField") {
     @Previewable @State var empty = ""
-    @Previewable @State var filled = "Squat"
+    @Previewable @State var filled = "深蹲"
 
     VStack(spacing: 16) {
-        SearchField(placeholder: "Search exercises", text: $empty)
-        SearchField(placeholder: "Search exercises", text: $filled)
+        SearchField(placeholder: "搜索动作", text: $empty)
+        SearchField(placeholder: "搜索动作", text: $filled)
     }
     .padding(20)
     .background(Color.uplift.bgElev)

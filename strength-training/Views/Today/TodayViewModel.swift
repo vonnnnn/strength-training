@@ -32,7 +32,7 @@ final class TodayViewModel {
             else { continue }
             if let stats = await healthKitService.fetchWorkoutStats(for: uuid) {
                 let minutes = max(1, Int((stats.duration / 60).rounded()))
-                lastDurations[dayType] = "\(minutes) min"
+                lastDurations[dayType] = "\(minutes) 分钟"
             }
         }
     }

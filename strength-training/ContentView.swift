@@ -19,19 +19,19 @@ struct ContentView: View {
         Group {
             if let vm = workoutViewModel {
                 TabView(selection: $selectedTab) {
-                    Tab("Workout", systemImage: "dumbbell", value: "workout") {
+                    Tab("训练", systemImage: "dumbbell", value: "workout") {
                         WorkoutTabView(viewModel: vm)
                     }
-                    Tab("History", systemImage: "clock", value: "history") {
+                    Tab("历史", systemImage: "clock", value: "history") {
                         HistoryListView()
                     }
-                    Tab("Progress", systemImage: "chart.line.uptrend.xyaxis", value: "progress") {
+                    Tab("进展", systemImage: "chart.line.uptrend.xyaxis", value: "progress") {
                         ProgressDashboardView()
                     }
-                    Tab("Exercises", systemImage: "list.bullet", value: "exercises") {
+                    Tab("动作库", systemImage: "list.bullet", value: "exercises") {
                         ExerciseLibraryView()
                     }
-                    Tab("Settings", systemImage: "gear", value: "settings") {
+                    Tab("设置", systemImage: "gear", value: "settings") {
                         SettingsView(healthKitService: healthKitService, cloudKitSyncService: cloudKitSyncService)
                     }
                 }

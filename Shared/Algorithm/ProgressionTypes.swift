@@ -13,6 +13,15 @@ enum ProgressionAggressiveness: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Chinese display name. rawValue stays English: it is stored in
+    /// UserDefaults as its rawValue String.
+    var displayName: String {
+        switch self {
+        case .moderate: "适中"
+        case .conservative: "保守"
+        }
+    }
+
     // Number of consecutive sessions that must hit the threshold
     // before a weight increase is recommended.
     var consistencyThreshold: Int {

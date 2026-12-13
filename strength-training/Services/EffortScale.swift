@@ -12,10 +12,10 @@ import SwiftUI
 enum EffortScale {
     static func label(for rating: Int) -> String {
         switch rating {
-        case 1...3: "Easy"
-        case 4...6: "Moderate"
-        case 7, 8: "Hard"
-        case 9, 10: "All Out"
+        case 1...3: "轻松"
+        case 4...6: "适中"
+        case 7, 8: "困难"
+        case 9, 10: "力竭"
         default: ""
         }
     }

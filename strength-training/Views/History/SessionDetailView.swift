@@ -36,14 +36,14 @@ struct SessionDetailView: View {
                     prCallout
                         .padding(.top, 8)
                 }
-                SectionHeader("Lifts")
+                SectionHeader("动作")
                 VStack(spacing: 8) {
                     ForEach(sortedRecords) { record in
                         LiftCard(record: record, sessionDate: session.date, modelContext: modelContext)
                     }
                 }
                 if healthStats != nil || session.healthKitWorkoutUUID != nil {
-                    SectionHeader("Apple Health")
+                    SectionHeader("Apple 健康")
                     healthCard
                 }
             }
@@ -69,7 +69,7 @@ struct SessionDetailView: View {
             HStack(spacing: 10) {
                 DayChip(dayType: session.dayType, size: .sm)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("\(session.dayType.rawValue) day")
+                    Text("\(session.dayType.displayName)日")
                         .textCase(.uppercase)
                         .font(.uplift.text(11, weight: .semibold))
                         .tracking(0.4)
@@ -79,7 +79,7 @@ struct SessionDetailView: View {
                         .foregroundStyle(Color.uplift.fgMuted)
                 }
             }
-            Text(session.dayType.rawValue)
+            Text(session.dayType.displayName)
                 .font(.uplift.display(30, weight: .bold))
                 .kerning(-0.7)
                 .foregroundStyle(Color.uplift.fg)
@@ -90,12 +90,12 @@ struct SessionDetailView: View {
 
     private var statsCard: some View {
         HStack(spacing: 14) {
-            Stat(label: "Duration",
+            Stat(label: "时长",
                  value: healthStats.map { "\(max(1, Int(($0.duration / 60).rounded())))" } ?? "—",
-                 unit: healthStats == nil ? nil : "min")
-            Stat(label: "Volume", value: TodayStats.formatVolume(SessionMath.volume(of: session)), unit: "lb")
-            Stat(label: "Sets", value: "\(SessionMath.setCount(of: session))")
-            Stat(label: "PRs", value: "\(prNames.count)", tone: prNames.isEmpty ? .uplift.fg : .uplift.pr)
+                 unit: healthStats == nil ? nil : "分钟")
+            Stat(label: "总重量", value: TodayStats.formatVolume(SessionMath.volume(of: session)), unit: "磅")
+            Stat(label: "组数", value: "\(SessionMath.setCount(of: session))")
+            Stat(label: "个人纪录", value: "\(prNames.count)", tone: prNames.isEmpty ? .uplift.fg : .uplift.pr)
         }
         .padding(16)
         .background {
@@ -115,7 +115,7 @@ struct SessionDetailView: View {
             .frame(width: 36, height: 36)
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text("\(prNames.count) personal record\(prNames.count == 1 ? "" : "s")")
+                Text("\(prNames.count) 个个人纪录")
                     .font(.uplift.text(14, weight: .semibold))
                     .foregroundStyle(Color.uplift.fg)
                 Text(prNames.joined(separator: " · "))
@@ -136,28 +136,28 @@ struct SessionDetailView: View {
     private var healthCard: some View {
         VStack(spacing: 0) {
             if let stats = healthStats {
-                healthRow(icon: "timer", tint: .uplift.ahGreen, label: "Duration",
+                healthRow(icon: "timer", tint: .uplift.ahGreen, label: "时长",
                           value: WorkoutFormat.elapsed(stats.duration))
                 divider
-                healthRow(icon: "flame.fill", tint: .uplift.kcalFlame, label: "Active Calories",
+                healthRow(icon: "flame.fill", tint: .uplift.kcalFlame, label: "活动卡路里",
                           value: "\(Int(stats.activeCalories)) kcal")
                 if let avg = stats.avgHeartRate {
                     divider
-                    healthRow(icon: "heart.fill", tint: .uplift.ahRed, label: "Avg Heart Rate",
+                    healthRow(icon: "heart.fill", tint: .uplift.ahRed, label: "平均心率",
                               value: "\(Int(avg)) bpm")
                 }
                 if let max = stats.maxHeartRate {
                     divider
-                    healthRow(icon: "heart.fill", tint: .uplift.ahRed, label: "Max Heart Rate",
+                    healthRow(icon: "heart.fill", tint: .uplift.ahRed, label: "最大心率",
                               value: "\(Int(max)) bpm")
                 }
                 if let effort = stats.effortRating ?? session.effortRating {
                     divider
                     healthRow(icon: "figure.strengthtraining.functional", tint: EffortScale.color(for: effort),
-                              label: "Effort", value: "\(effort)/10 · \(EffortScale.label(for: effort))")
+                              label: "努力程度", value: "\(effort)/10 · \(EffortScale.label(for: effort))")
                 }
             } else {
-                Text("Loading Apple Health data…")
+                Text("正在加载 Apple 健康数据…")
                     .font(.uplift.text(13, weight: .medium))
                     .foregroundStyle(Color.uplift.fgDim)
                     .padding(.vertical, 14)
@@ -251,7 +251,7 @@ private struct LiftCard: View {
                         Image(systemName: "trophy.fill")
                             .font(.system(size: 11))
                             .foregroundStyle(Color.uplift.pr)
-                            .accessibilityLabel("Personal record")
+                            .accessibilityLabel("个人纪录")
                     }
                 }
                 HStack(spacing: 6) {
@@ -263,7 +263,7 @@ private struct LiftCard: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text("\(StepperLogic.format(topWeight)) lb")
+                Text("\(StepperLogic.format(topWeight)) 磅")
                     .font(.uplift.mono(14, weight: .semibold))
                     .foregroundStyle(Color.uplift.weightTint)
                 trendLine
@@ -282,7 +282,7 @@ private struct LiftCard: View {
             Image(systemName: record.trainingMode.systemImage)
                 .font(.system(size: 9, weight: .semibold))
                 .accessibilityHidden(true)
-            Text(record.trainingMode.rawValue)
+            Text(record.trainingMode.displayName)
                 .font(.uplift.text(10, weight: .semibold))
         }
         .foregroundStyle(record.trainingMode == .lowWeightHighReps ? Color.uplift.endurance : Color.uplift.fgMuted)
@@ -306,11 +306,11 @@ private struct LiftCard: View {
 
     private func setRow(_ set: SetRecord) -> some View {
         HStack {
-            Text("Set \(set.setNumber)")
+            Text("第 \(set.setNumber) 组")
                 .font(.uplift.text(13, weight: .medium))
                 .foregroundStyle(Color.uplift.fgMuted)
             if set.isWarmup {
-                Text("Warmup")
+                Text("热身")
                     .font(.uplift.text(10, weight: .semibold))
                     .foregroundStyle(Color.uplift.customBadge)
                     .padding(.horizontal, 6)
@@ -322,7 +322,7 @@ private struct LiftCard: View {
         }
         .padding(.vertical, 9)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Set \(set.setNumber)\(set.isWarmup ? ", warmup" : ""), \(StepperLogic.format(set.weightLbs)) pounds, \(set.reps) reps")
+        .accessibilityLabel("第 \(set.setNumber) 组\(set.isWarmup ? "，热身" : "")，\(StepperLogic.format(set.weightLbs))磅，\(set.reps) 次")
     }
 
     // MARK: - Computations (ported verbatim from the old ExerciseHeaderRow)

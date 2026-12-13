@@ -20,7 +20,7 @@ struct ProgressDashboardView: View {
                     ProgressView()
                 }
             }
-            .navigationTitle("Progress")
+            .navigationTitle("进展")
             .onAppear {
                 if viewModel == nil {
                     viewModel = ProgressDashboardViewModel(modelContext: modelContext)
@@ -45,14 +45,14 @@ private struct ProgressDashboardContent: View {
                     .padding(.top, 8)
                 PRsThisMonthCard(prs: viewModel.prsThisMonth)
                     .padding(.top, 8)
-                SectionHeader("Muscle group volume")
+                SectionHeader("各肌群训练量")
                 MuscleGroupVolumeChart(volumes: viewModel.muscleGroupVolumes)
-                SectionHeader("Training mode split")
+                SectionHeader("训练模式分布")
                 ModeSplitChart(
                     data: viewModel.modeSplit,
                     period: $viewModel.modeSplitPeriod
                 )
-                SectionHeader("Lift progression")
+                SectionHeader("动作进展")
                 liftProgressionSection
             }
             .padding(.horizontal, 20)
@@ -65,7 +65,7 @@ private struct ProgressDashboardContent: View {
     private var rangePicker: some View {
         UpliftSegmentedControl(
             segments: ProgressTimeRange.allCases.map {
-                UpliftSegment(id: $0.rawValue, label: $0.rawValue)
+                UpliftSegment(id: $0.rawValue, label: $0.displayName)
             },
             selection: Binding(
                 get: { viewModel.selectedTimeRange.rawValue },
@@ -77,14 +77,14 @@ private struct ProgressDashboardContent: View {
 
     private var headline: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Total volume")
+            Text("总训练量")
                 .textCase(.uppercase)
                 .font(.uplift.text(11, weight: .semibold))
                 .tracking(0.4)
                 .foregroundStyle(Color.uplift.fgMuted)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Num(TodayStats.formatVolume(viewModel.totalVolume), size: 42)
-                Text("lb")
+                Text("磅")
                     .font(.uplift.text(18, weight: .medium))
                     .foregroundStyle(Color.uplift.fgMuted)
                 Spacer()
@@ -112,18 +112,18 @@ private struct ProgressDashboardContent: View {
     }
 
     private var headlineAccessibility: String {
-        var label = "Total volume \(TodayStats.formatVolume(viewModel.totalVolume)) pounds"
+        var label = "Total volume \(TodayStats.formatVolume(viewModel.totalVolume))磅"
         if let delta = viewModel.totalVolumeDeltaPercent {
-            label += ", \(delta >= 0 ? "up" : "down") \(abs(Int(delta.rounded()))) percent vs previous period"
+            label += "，较上一周期\(delta >= 0 ? "上升" : "下降") \(abs(Int(delta.rounded())))%"
         }
         return label
     }
 
     private var strengthScoreCard: some View {
         HStack(spacing: 14) {
-            Stat(label: "Strength score",
+            Stat(label: "力量评分",
                  value: TodayStats.formatVolume(viewModel.strengthScore),
-                 unit: "lb e1RM")
+                 unit: "磅 预估 1RM")
             Spacer()
             let trend = viewModel.strengthScoreTrend
             HStack(spacing: 3) {
@@ -136,7 +136,7 @@ private struct ProgressDashboardContent: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
             .background(Capsule().fill(trendColor(trend).opacity(0.16)))
-            .accessibilityLabel("Change vs one month ago: \(Int(viewModel.strengthScoreDelta.rounded())) pounds")
+            .accessibilityLabel("与一个月前相比：\(Int(viewModel.strengthScoreDelta.rounded())) 磅")
         }
         .padding(16)
         .background {
@@ -161,13 +161,13 @@ private struct ProgressDashboardContent: View {
         }
         return VStack(alignment: .leading, spacing: 8) {
             if grouped.isEmpty {
-                Text("Log workouts to see lift progression")
+                Text("记录训练后可以看到动作进展")
                     .font(.uplift.text(13, weight: .medium))
                     .foregroundStyle(Color.uplift.fgDim)
                     .padding(.vertical, 8)
             }
             ForEach(grouped, id: \.0) { dayType, lifts in
-                Text("\(dayType.rawValue)")
+                Text("\(dayType.displayName)")
                     .textCase(.uppercase)
                     .font(.uplift.text(11, weight: .semibold))
                     .tracking(0.4)
@@ -203,7 +203,7 @@ private struct LiftProgressRow: View {
                         Image(systemName: "trophy.fill")
                             .font(.system(size: 11))
                             .foregroundStyle(Color.uplift.pr)
-                            .accessibilityLabel("Personal record in range")
+                            .accessibilityLabel("该时间段内的个人纪录")
                     }
                 }
                 GeometryReader { geo in
@@ -220,7 +220,7 @@ private struct LiftProgressRow: View {
                     .font(.uplift.mono(16, weight: .semibold))
                     .foregroundStyle(Color.uplift.fg)
                 if let delta = lift.deltaInRange, delta != 0 {
-                    Text("\(delta > 0 ? "+" : "")\(StepperLogic.format(delta)) lb")
+                    Text("\(delta > 0 ? "+" : "")\(StepperLogic.format(delta)) 磅")
                         .font(.uplift.mono(11, weight: .semibold))
                         .foregroundStyle(delta > 0 ? Color.uplift.up : Color.uplift.down)
                 } else {
@@ -250,11 +250,11 @@ private struct LiftProgressRow: View {
     }
 
     private var rowAccessibility: String {
-        var label = "\(lift.exercise.name), top weight \(StepperLogic.format(lift.topWeight)) pounds"
+        var label = "\(lift.exercise.name)，最大重量 \(StepperLogic.format(lift.topWeight))磅"
         if let delta = lift.deltaInRange, delta != 0 {
-            label += ", \(delta > 0 ? "up" : "down") \(StepperLogic.format(abs(delta))) pounds in range"
+            label += "，较区间内\(delta > 0 ? "上升" : "下降") \(StepperLogic.format(abs(delta)))磅"
         }
-        if lift.hasPRInRange { label += ", personal record" }
+        if lift.hasPRInRange { label += "，个人纪录" }
         return label
     }
 }
@@ -267,25 +267,25 @@ private struct VolumeAreaChart: View {
     var body: some View {
         Group {
             if data.isEmpty {
-                Text("No volume in this range yet")
+                Text("该时间段内还没有训练量")
                     .font(.uplift.text(13, weight: .medium))
                     .foregroundStyle(Color.uplift.fgDim)
                     .frame(maxWidth: .infinity)
                     .frame(height: 140)
             } else {
                 Chart(data) { point in
-                    AreaMark(x: .value("Date", point.date), y: .value("Volume", point.value))
+                    AreaMark(x: .value("日期", point.date), y: .value("总重量", point.value))
                         .foregroundStyle(
                             LinearGradient(
                                 colors: [Color.uplift.accent.opacity(0.4), Color.uplift.accent.opacity(0)],
                                 startPoint: .top, endPoint: .bottom
                             )
                         )
-                    LineMark(x: .value("Date", point.date), y: .value("Volume", point.value))
+                    LineMark(x: .value("日期", point.date), y: .value("总重量", point.value))
                         .foregroundStyle(Color.uplift.accent)
                         .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
                     if point.id == data.last?.id {
-                        PointMark(x: .value("Date", point.date), y: .value("Volume", point.value))
+                        PointMark(x: .value("日期", point.date), y: .value("总重量", point.value))
                             .foregroundStyle(Color.uplift.accent)
                             .symbolSize(60)
                     }

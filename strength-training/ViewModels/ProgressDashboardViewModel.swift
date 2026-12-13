@@ -13,8 +13,11 @@ final class ProgressDashboardViewModel {
     var modeSplitPeriod: ModeSplitPeriod = .week
 
     enum ModeSplitPeriod: String, CaseIterable {
-        case week = "Week"
-        case month = "Month"
+        case week = "本周"
+        case month = "本月"
+
+        // rawValue already Chinese (in-memory only, not stored)
+        var displayName: String { rawValue }
     }
 
     init(modelContext: ModelContext) {
@@ -316,7 +319,7 @@ final class ProgressDashboardViewModel {
         var volumeByGroup: [String: Double] = [:]
 
         for tuple in allWorkingSets() {
-            let group = tuple.record.exercise?.muscleGroup ?? "Other"
+            let group = tuple.record.exercise?.muscleGroup ?? "其他"
             guard !group.isEmpty else { continue }
             volumeByGroup[group, default: 0] += tuple.set.weightLbs * Double(tuple.set.reps)
         }

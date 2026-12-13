@@ -62,14 +62,14 @@ struct GlassHeader<Content: View>: View {
         .background(Color.uplift.bgElev)
 
         GlassHeader {
-            CircleButton(icon: "chevron.down", accessibilityLabel: "Minimize") {}
+            CircleButton(icon: "chevron.down", accessibilityLabel: "收起") {}
             Spacer()
-            Text("LEG DAY")
+            Text("练腿日")
                 .font(.uplift.text(11, weight: .semibold))
                 .tracking(0.4)
                 .foregroundStyle(Color.uplift.fgMuted)
             Spacer()
-            CircleButton(icon: "ellipsis", accessibilityLabel: "More") {}
+            CircleButton(icon: "ellipsis", accessibilityLabel: "更多") {}
         }
     }
     .preferredColorScheme(.dark)

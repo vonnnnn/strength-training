@@ -23,7 +23,7 @@ struct HistoryListView: View {
                     ProgressView()
                 }
             }
-            .navigationTitle("History")
+            .navigationTitle("历史")
             .navigationDestination(for: WorkoutSession.self) { session in
                 SessionDetailView(session: session)
             }
@@ -59,9 +59,9 @@ private struct HistoryContent: View {
 
             if grouped.isEmpty {
                 ContentUnavailableView(
-                    "No Workouts Yet",
+                    "还没有训练记录",
                     systemImage: "dumbbell",
-                    description: Text("Complete a workout to see it here.")
+                    description: Text("完成一次训练后这里会显示记录。")
                 )
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
@@ -113,11 +113,11 @@ private struct HistoryContent: View {
         let monthPRs = monthSessions.reduce(0) { $0 + SessionMath.e1RMPRCount(for: $1, allTimeBests: allTimeBests) }
 
         return HStack(spacing: 12) {
-            SummaryStat(label: "This month", value: "\(monthSessions.count)", unit: "sessions")
+            SummaryStat(label: "本月", value: "\(monthSessions.count)", unit: "sessions")
             Rectangle().fill(Color.uplift.hairline).frame(width: 1)
-            SummaryStat(label: "Volume", value: TodayStats.formatCompactVolume(monthVolume), unit: "lb")
+            SummaryStat(label: "总重量", value: TodayStats.formatCompactVolume(monthVolume), unit: "磅")
             Rectangle().fill(Color.uplift.hairline).frame(width: 1)
-            SummaryStat(label: "PRs", value: "\(monthPRs)", tone: .uplift.pr)
+            SummaryStat(label: "个人纪录", value: "\(monthPRs)", tone: .uplift.pr)
         }
         .padding(16)
         .background {
@@ -129,11 +129,11 @@ private struct HistoryContent: View {
     private var filterChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                FilterChip(label: "All", isSelected: viewModel.filterDayType == nil) {
+                FilterChip(label: "全部", isSelected: viewModel.filterDayType == nil) {
                     viewModel.filterDayType = nil
                 }
                 ForEach(DayType.allCases) { dayType in
-                    FilterChip(label: dayType.rawValue, isSelected: viewModel.filterDayType == dayType) {
+                    FilterChip(label: dayType.displayName, isSelected: viewModel.filterDayType == dayType) {
                         viewModel.filterDayType = dayType
                     }
                 }
@@ -152,7 +152,7 @@ private struct HistorySessionRow: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
-                    Text(session.dayType.rawValue)
+                    Text(session.dayType.displayName)
                         .font(.uplift.text(15, weight: .semibold))
                         .kerning(-0.2)
                         .foregroundStyle(Color.uplift.fg)
@@ -171,10 +171,10 @@ private struct HistorySessionRow: View {
                     Text(session.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
                         .font(.uplift.text(12, weight: .medium))
                     + Text(" · ").font(.uplift.text(12, weight: .medium))
-                    + Text("\(TodayStats.formatVolume(SessionMath.volume(of: session))) lb")
+                    + Text("\(TodayStats.formatVolume(SessionMath.volume(of: session))) 磅")
                         .font(.uplift.mono(12, weight: .medium))
                     + Text(" · ").font(.uplift.text(12, weight: .medium))
-                    + Text("\(SessionMath.setCount(of: session)) sets")
+                    + Text("\(SessionMath.setCount(of: session)) 组")
                         .font(.uplift.text(12, weight: .medium))
                 )
                 .foregroundStyle(Color.uplift.fgMuted)
@@ -186,10 +186,10 @@ private struct HistorySessionRow: View {
     }
 
     private var rowAccessibilityLabel: String {
-        var label = "\(session.dayType.rawValue), \(session.date.formatted(.dateTime.weekday(.wide).month(.wide).day()))"
-        label += ", \(TodayStats.formatVolume(SessionMath.volume(of: session))) pounds, \(SessionMath.setCount(of: session)) sets"
+        var label = "\(session.dayType.displayName), \(session.date.formatted(.dateTime.weekday(.wide).month(.wide).day()))"
+        label += "，\(TodayStats.formatVolume(SessionMath.volume(of: session)))磅，\(SessionMath.setCount(of: session)) 组"
         if prCount > 0 {
-            label += ", \(prCount) personal record\(prCount == 1 ? "" : "s")"
+            label += "，\(prCount) 个个人纪录"
         }
         return label
     }

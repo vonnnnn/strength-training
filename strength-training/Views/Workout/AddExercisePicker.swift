@@ -3,7 +3,7 @@
 //  strength-training
 //
 //  Sheet for pulling an exercise from the OTHER day type into this session
-//  (Arms day → Legs exercises and vice versa), plus a "New exercise" escape
+//  (Arms day → Legs exercises and vice versa), plus a "新建动作" escape
 //  hatch. Full Body days bypass this picker entirely (everything's already
 //  in the list) — the caller opens AddExerciseView directly.
 //
@@ -45,13 +45,13 @@ struct AddExercisePicker: View {
                 .padding(.top, 8)
                 .padding(.bottom, 14)
 
-            Text("Add exercise")
+            Text("添加动作")
                 .font(.uplift.display(20, weight: .bold))
                 .kerning(-0.4)
                 .foregroundStyle(Color.uplift.fg)
                 .padding(.horizontal, 20)
 
-            SearchField(placeholder: "Search \(otherDayType.rawValue) exercises", text: $searchText)
+            SearchField(placeholder: "搜索\(otherDayType.displayName)动作", text: $searchText)
                 .padding(.horizontal, 20)
                 .padding(.top, 12)
 
@@ -62,7 +62,7 @@ struct AddExercisePicker: View {
                 HStack(spacing: 8) {
                     Image(systemName: "plus")
                         .font(.system(size: 14, weight: .semibold))
-                    Text("New exercise")
+                    Text("新建动作")
                         .font(.uplift.text(14, weight: .semibold))
                 }
                 .foregroundStyle(Color.uplift.accent)
@@ -111,8 +111,8 @@ struct AddExercisePicker: View {
                     }
                     if candidates.isEmpty {
                         Text(searchText.isEmpty
-                             ? "Every \(otherDayType.rawValue) exercise is already in this workout"
-                             : "No matches")
+                             ? "所有\(otherDayType.displayName)动作都已加入本次训练"
+                             : "没有匹配结果")
                             .font(.uplift.text(13, weight: .medium))
                             .foregroundStyle(Color.uplift.fgDim)
                             .padding(20)

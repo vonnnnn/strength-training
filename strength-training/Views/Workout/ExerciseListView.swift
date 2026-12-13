@@ -90,11 +90,11 @@ struct ExerciseListView: View {
                 .scrollIndicators(.hidden)
 
                 GlassHeader {
-                    CircleButton(icon: "chevron.down", accessibilityLabel: "Minimize workout") {
+                    CircleButton(icon: "chevron.down", accessibilityLabel: "收起训练") {
                         workoutVM.suspendSession()
                     }
                     Spacer()
-                    Text("\(dayType.rawValue) day")
+                    Text("\(dayType.displayName)日")
                         .textCase(.uppercase)
                         .font(.uplift.text(11, weight: .semibold))
                         .tracking(0.4)
@@ -108,14 +108,14 @@ struct ExerciseListView: View {
             }
             .navigationBarHidden(true)
             .confirmationDialog(
-                "Finish Workout?",
+                "结束训练？",
                 isPresented: $showFinishConfirmation,
                 titleVisibility: .visible
             ) {
-                Button("Finish Workout") { workoutVM.finishSession() }
-                Button("Cancel", role: .cancel) {}
+                Button("结束训练") { workoutVM.finishSession() }
+                Button("取消", role: .cancel) {}
             } message: {
-                Text("You completed \(completedCount) exercise\(completedCount == 1 ? "" : "s") this session.")
+                Text("本次训练你完成了 \(completedCount) 个动作。")
             }
             .sheet(isPresented: $showAddPicker, onDismiss: {
                 if pendingCreateNew {
@@ -144,7 +144,7 @@ struct ExerciseListView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
                 DayChip(dayType: dayType, size: .sm)
-                Text(dayType.rawValue)
+                Text(dayType.displayName)
                     .font(.uplift.display(28, weight: .bold))
                     .kerning(-0.6)
                     .foregroundStyle(Color.uplift.fg)
@@ -183,8 +183,8 @@ struct ExerciseListView: View {
     private var modeToggle: some View {
         UpliftSegmentedControl(
             segments: [
-                UpliftSegment(id: TrainingMode.highWeightLowReps.rawValue, label: "Strength", icon: "bolt.fill"),
-                UpliftSegment(id: TrainingMode.lowWeightHighReps.rawValue, label: "Endurance", icon: "flame.fill"),
+                UpliftSegment(id: TrainingMode.highWeightLowReps.rawValue, label: TrainingMode.highWeightLowReps.displayName, icon: "bolt.fill"),
+                UpliftSegment(id: TrainingMode.lowWeightHighReps.rawValue, label: TrainingMode.lowWeightHighReps.displayName, icon: "flame.fill"),
             ],
             selection: Binding(
                 get: { workoutVM.selectedMode.rawValue },
@@ -199,7 +199,7 @@ struct ExerciseListView: View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(sections.enumerated()), id: \.offset) { _, section in
                 if sections.count > 1 {
-                    Text("\(section.dayType.rawValue) exercises")
+                    Text("\(section.dayType.displayName)动作")
                         .textCase(.uppercase)
                         .font(.uplift.text(11, weight: .semibold))
                         .tracking(0.4)
@@ -243,7 +243,7 @@ struct ExerciseListView: View {
             HStack(spacing: 8) {
                 Image(systemName: "plus")
                     .font(.system(size: 15, weight: .semibold))
-                Text("Add exercise")
+                Text("添加动作")
                     .font(.uplift.text(15, weight: .semibold))
             }
             .foregroundStyle(Color.uplift.fgMuted)
@@ -268,7 +268,7 @@ struct ExerciseListView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "checkmark")
                         .font(.system(size: 16, weight: .semibold))
-                    Text("Finish Workout")
+                    Text("结束训练")
                         .font(.uplift.text(15, weight: .semibold))
                 }
                 .frame(maxWidth: .infinity)
@@ -289,7 +289,7 @@ struct ExerciseListView: View {
                 workoutVM.suspendSession()
                 workoutVM.showCancelConfirmation = true
             } label: {
-                Label("Cancel workout", systemImage: "xmark")
+                Label("取消训练", systemImage: "xmark")
             }
         } label: {
             ZStack {
@@ -302,7 +302,7 @@ struct ExerciseListView: View {
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
         }
-        .accessibilityLabel("More options")
+        .accessibilityLabel("更多选项")
     }
 
     // MARK: - Row data

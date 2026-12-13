@@ -69,7 +69,7 @@ struct PrevSessionsStrip: View {
     }
 
     private var emptyState: some View {
-        Text("First time logging this lift")
+        Text("第一次记录这个动作")
             .font(.uplift.text(12, weight: .medium))
             .foregroundStyle(Color.uplift.fgDim)
             .padding(.horizontal, 12)
@@ -86,11 +86,11 @@ struct PrevSessionsStrip: View {
 #Preview("PrevSessionsStrip") {
     VStack(spacing: 16) {
         PrevSessionsStrip(entries: [
-            .init(id: UUID(), dateLabel: "9 wk ago", runs: [.init(weight: 210, reps: [5, 5, 5])]),
-            .init(id: UUID(), dateLabel: "7 wk ago", runs: [.init(weight: 215, reps: [5, 5])]),
-            .init(id: UUID(), dateLabel: "5 wk ago", runs: [.init(weight: 220, reps: [5, 5]), .init(weight: 225, reps: [3])]),
-            .init(id: UUID(), dateLabel: "3 wk ago", runs: [.init(weight: 225, reps: [5, 5, 5])]),
-            .init(id: UUID(), dateLabel: "Yesterday", runs: [
+            .init(id: UUID(), dateLabel: "9 周前", runs: [.init(weight: 210, reps: [5, 5, 5])]),
+            .init(id: UUID(), dateLabel: "7 周前", runs: [.init(weight: 215, reps: [5, 5])]),
+            .init(id: UUID(), dateLabel: "5 周前", runs: [.init(weight: 220, reps: [5, 5]), .init(weight: 225, reps: [3])]),
+            .init(id: UUID(), dateLabel: "3 周前", runs: [.init(weight: 225, reps: [5, 5, 5])]),
+            .init(id: UUID(), dateLabel: "昨天", runs: [
                 .init(weight: 225, reps: [5, 5]), .init(weight: 230, reps: [3]), .init(weight: 235, reps: [1]),
             ]),
         ])

@@ -14,9 +14,12 @@ final class ExerciseDrillDownViewModel {
     var topSetMetric: TopSetMetric = .weight
 
     enum TopSetMetric: String, CaseIterable, Identifiable {
-        case weight = "Weight"
-        case reps = "Reps"
+        case weight = "重量"
+        case reps = "次数"
         var id: String { rawValue }
+
+        // rawValue already Chinese (in-memory only, not stored)
+        var displayName: String { rawValue }
     }
 
     init(modelContext: ModelContext, exercise: Exercise) {

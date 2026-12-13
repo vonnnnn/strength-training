@@ -29,10 +29,10 @@ struct FilterChip: View {
 
 #Preview("FilterChip") {
     HStack(spacing: 8) {
-        FilterChip(label: "All", isSelected: true) {}
-        FilterChip(label: "Arms", isSelected: false) {}
-        FilterChip(label: "Legs", isSelected: false) {}
-        FilterChip(label: "Full Body", isSelected: false) {}
+        FilterChip(label: "全部", isSelected: true) {}
+        FilterChip(label: "上肢", isSelected: false) {}
+        FilterChip(label: "下肢", isSelected: false) {}
+        FilterChip(label: "全身", isSelected: false) {}
     }
     .padding(20)
     .background(Color.uplift.bgElev)

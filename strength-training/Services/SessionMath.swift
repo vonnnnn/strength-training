@@ -4,7 +4,7 @@
 //
 //  Shared per-session aggregates used by Today's Yesterday card, the
 //  Workout Summary, and History. PR rule matches the History PR badge:
-//  an exercise "has a PR in this session" when its session-best e1RM ties
+//  an exercise "本次训练有个人纪录" when its session-best e1RM ties
 //  or beats the all-time best across completed sessions (>=, self-inclusive
 //  for completed sessions; warmups excluded; deduped per exercise).
 //

@@ -8,10 +8,10 @@ import SwiftUI
 /// +/- stepper for weight and reps inputs.
 ///
 /// Two visual states:
-/// - **neutral** — surface1 card, white value, "± step" hint
+/// - **neutral** — surface1 card, white value, "± 步长" hint
 /// - **target dress** (`targetDelta != nil`) — accent-washed card + border,
 ///   "↑ TARGET <LABEL>" overline (green arrow, accent text), accent value,
-///   green delta line ("+5 lb") replacing the hint.
+///   green delta line ("+5 磅") replacing the hint.
 ///
 /// The −/+ buttons are never solid accent; in the target dress they take an
 /// accent wash so they sit within the accent-washed card instead of reading
@@ -20,12 +20,12 @@ import SwiftUI
 /// 400ms warm-up. Each fire ticks `HapticService.stepperTick()` and calls
 /// `onUserEdit` — the parent clears `targetDelta` there.
 struct UpliftStepper: View {
-    let label: String                  // "Weight" / "Reps"
-    var unit: String? = nil            // "lb"
+    let label: String                  // "重量" / "次数"
+    var unit: String? = nil            // "磅"
     @Binding var value: Double
     let step: Double
     let range: ClosedRange<Double>
-    var targetDelta: String? = nil     // "+5 lb" / "+1" — non-nil = target dress
+    var targetDelta: String? = nil     // "+5 磅" / "+1" — non-nil = target dress
     var onUserEdit: (() -> Void)? = nil
     var icon: String? = nil            // corner glyph, e.g. "scalemass.fill"
     var iconTint: Color = .uplift.fgMuted
@@ -93,7 +93,7 @@ struct UpliftStepper: View {
 
     private var fullLabel: String {
         let base = unit.map { "\(label) (\($0))" } ?? label
-        return (isTarget ? "Target \(base)" : base).uppercased()
+        return (isTarget ? "目标 \(base)" : base).uppercased()
     }
 
     @ViewBuilder
@@ -119,7 +119,7 @@ struct UpliftStepper: View {
             .frame(width: 44, height: 44)
             .background { Circle().fill(isTarget ? Color.uplift.accentSoft : Color.uplift.surface2) }
             .contentShape(Circle())
-            .accessibilityLabel(symbol == "plus" ? "Increase \(label)" : "Decrease \(label)")
+            .accessibilityLabel(symbol == "plus" ? "增加\(label)" : "减少\(label)")
             .accessibilityValue(StepperLogic.format(value))
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { action() }   // VoiceOver double-tap: one discrete step
@@ -166,24 +166,24 @@ struct UpliftStepper: View {
     VStack(spacing: 20) {
         // Neutral pair (interactive), with corner icons
         HStack(spacing: 10) {
-            UpliftStepper(label: "Weight", unit: "lb", value: $weight, step: 5, range: 0...1000,
+            UpliftStepper(label: "重量", unit: "磅", value: $weight, step: 5, range: 0...1000,
                           icon: "scalemass.fill", iconTint: .uplift.weightTint)
-            UpliftStepper(label: "Reps", value: $reps, step: 1, range: 1...100,
+            UpliftStepper(label: "次数", value: $reps, step: 1, range: 1...100,
                           icon: "repeat", iconTint: .uplift.fgMuted)
         }
         // Weight-bump target dress (icons on, like FocusView)
         HStack(spacing: 10) {
-            UpliftStepper(label: "Weight", unit: "lb", value: .constant(230), step: 5,
-                          range: 0...1000, targetDelta: "+5 lb",
+            UpliftStepper(label: "重量", unit: "磅", value: .constant(230), step: 5,
+                          range: 0...1000, targetDelta: "+5 磅",
                           icon: "scalemass.fill", iconTint: .uplift.weightTint)
-            UpliftStepper(label: "Reps", value: .constant(5), step: 1, range: 1...100,
+            UpliftStepper(label: "次数", value: .constant(5), step: 1, range: 1...100,
                           icon: "repeat", iconTint: .uplift.fgMuted)
         }
         // Rep-bump target dress + a 3-digit value (scale-to-fit)
         HStack(spacing: 10) {
-            UpliftStepper(label: "Weight", unit: "lb", value: .constant(142.5), step: 2.5, range: 0...1000,
+            UpliftStepper(label: "重量", unit: "磅", value: .constant(142.5), step: 2.5, range: 0...1000,
                           icon: "scalemass.fill", iconTint: .uplift.weightTint)
-            UpliftStepper(label: "Reps", value: .constant(11), step: 1, range: 1...100,
+            UpliftStepper(label: "次数", value: .constant(11), step: 1, range: 1...100,
                           targetDelta: "+1",
                           icon: "repeat", iconTint: .uplift.fgMuted)
         }

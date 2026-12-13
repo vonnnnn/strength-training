@@ -14,7 +14,7 @@ struct ModeSplitChart: View {
         VStack(spacing: 12) {
             UpliftSegmentedControl(
                 segments: ProgressDashboardViewModel.ModeSplitPeriod.allCases.map {
-                    UpliftSegment(id: $0.rawValue, label: $0.rawValue)
+                    UpliftSegment(id: $0.rawValue, label: $0.displayName)
                 },
                 selection: Binding(
                     get: { period.rawValue },
@@ -23,7 +23,7 @@ struct ModeSplitChart: View {
             )
 
             if data.isEmpty {
-                Text("Complete workouts to see training mode split")
+                Text("完成训练后可以看到训练模式分布")
                     .font(.uplift.text(13, weight: .medium))
                     .foregroundStyle(Color.uplift.fgDim)
                     .frame(maxWidth: .infinity)
@@ -31,11 +31,11 @@ struct ModeSplitChart: View {
             } else {
                 Chart(data) { item in
                     SectorMark(
-                        angle: .value("Volume", item.value),
+                        angle: .value("总重量", item.value),
                         innerRadius: .ratio(0.6),
                         angularInset: 2
                     )
-                    .foregroundStyle(by: .value("Mode", item.mode.rawValue))
+                    .foregroundStyle(by: .value("模式", item.mode.rawValue))
                     .annotation(position: .overlay) {
                         Text(item.percentage, format: .percent.precision(.fractionLength(0)))
                             .font(.uplift.text(11, weight: .bold))
@@ -55,7 +55,7 @@ struct ModeSplitChart: View {
                             Circle()
                                 .fill(item.mode == .highWeightLowReps ? Color.uplift.accent : Color.uplift.endurance)
                                 .frame(width: 8, height: 8)
-                            Text(item.mode.rawValue)
+                            Text(item.mode.displayName)
                                 .font(.uplift.text(12, weight: .medium))
                                 .foregroundStyle(Color.uplift.fgMuted)
                         }

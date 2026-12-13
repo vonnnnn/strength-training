@@ -30,7 +30,7 @@ struct WorkoutSummaryView: View {
                     .font(.system(size: 20))
                     .foregroundStyle(Color.uplift.up)
                     .accessibilityHidden(true)
-                Text("Workout complete")
+                Text("训练完成")
                     .textCase(.uppercase)
                     .font(.uplift.text(13, weight: .semibold))
                     .tracking(0.4)
@@ -38,14 +38,14 @@ struct WorkoutSummaryView: View {
             }
             .padding(.top, 24)
 
-            Text("Strong session.")
+            Text("练得很棒。")
                 .font(.uplift.display(32, weight: .bold))
                 .kerning(-0.7)
                 .foregroundStyle(Color.uplift.fg)
                 .padding(.top, 12)
 
             HStack(spacing: 8) {
-                Text("\(session.dayType.rawValue) · \(session.date.formatted(.dateTime.weekday(.wide).month(.wide).day()))")
+                Text("\(session.dayType.displayName) · \(session.date.formatted(.dateTime.weekday(.wide).month(.wide).day()))")
                     .font(.uplift.text(14, weight: .medium))
                     .foregroundStyle(Color.uplift.fgMuted)
                 if let rating = session.effortRating {
@@ -60,10 +60,10 @@ struct WorkoutSummaryView: View {
             .padding(.top, 6)
 
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 20) {
-                BigStat(label: "Duration", value: durationText, unit: durationText == "—" ? nil : "min")
-                BigStat(label: "Volume", value: TodayStats.formatVolume(SessionMath.volume(of: session)), unit: "lb")
-                BigStat(label: "Sets", value: "\(SessionMath.setCount(of: session))")
-                BigStat(label: "PRs", value: "\(prCount)", tone: prCount > 0 ? .uplift.pr : .uplift.fg)
+                BigStat(label: "时长", value: durationText, unit: durationText == "—" ? nil : "分钟")
+                BigStat(label: "总重量", value: TodayStats.formatVolume(SessionMath.volume(of: session)), unit: "磅")
+                BigStat(label: "组数", value: "\(SessionMath.setCount(of: session))")
+                BigStat(label: "个人纪录", value: "\(prCount)", tone: prCount > 0 ? .uplift.pr : .uplift.fg)
             }
             .padding(18)
             .background {
@@ -92,7 +92,7 @@ struct WorkoutSummaryView: View {
             Button {
                 workoutVM.dismissSummaryToToday()
             } label: {
-                Text("Done")
+                Text("完成")
                     .font(.uplift.text(15, weight: .semibold))
                     .padding(.vertical, 14)
                     .padding(.horizontal, 22)
@@ -104,7 +104,7 @@ struct WorkoutSummaryView: View {
             Button {
                 workoutVM.dismissSummaryToDetail()
             } label: {
-                Text("View Details")
+                Text("查看详情")
                     .font(.uplift.text(15, weight: .semibold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)

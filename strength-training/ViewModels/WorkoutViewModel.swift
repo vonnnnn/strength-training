@@ -17,7 +17,7 @@ struct PRCelebrationContext: Identifiable, Equatable {
     let e1RM: Double
     let previousWeight: Double
     let previousReps: Int
-    let previousDateLabel: String   // "3 wk ago"
+    let previousDateLabel: String   // "3 周前"
     let weightDelta: Double
 }
 
@@ -283,7 +283,7 @@ final class WorkoutViewModel {
     var sessionPendingSummary: WorkoutSession?
     /// Set while the effort sheet is still dismissing; promoted in onDismiss.
     var pendingSummaryAfterRating: WorkoutSession?
-    /// Set when the user taps "View Details" — TodayView pushes this session's
+    /// Set when the user taps "查看详情" — TodayView pushes this session's
     /// detail via navigationDestination(item:).
     var summaryDetailSession: WorkoutSession?
 

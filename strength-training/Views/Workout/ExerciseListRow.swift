@@ -63,7 +63,7 @@ struct ExerciseListRow: View {
         guard targetWeight != nil || targetReps != nil else {
             return Text("—").foregroundColor(.uplift.fgMuted)
         }
-        let setsPrefix: Text = lastSets.map { Text("\($0) sets · ").foregroundColor(.uplift.fgMuted) } ?? Text("")
+        let setsPrefix: Text = lastSets.map { Text("\($0) 组 · ").foregroundColor(.uplift.fgMuted) } ?? Text("")
         if let targetWeight, let targetReps {
             return setsPrefix + PairText.pair(weight: targetWeight, reps: targetReps, font: .uplift.mono(12, weight: .medium))
         } else if let targetReps {
@@ -75,15 +75,15 @@ struct ExerciseListRow: View {
     }
 
     private var accessibilitySubtitle: String {
-        let setsPart = lastSets.map { "\($0) sets, " } ?? ""
+        let setsPart = lastSets.map { "\($0) 组，" } ?? ""
         if let targetWeight, let targetReps {
-            return "\(setsPart)\(StepperLogic.format(targetWeight)) pounds by \(targetReps)"
+            return "\(setsPart)\(StepperLogic.format(targetWeight))磅 × \(targetReps) 次"
         } else if let targetReps {
-            return "\(setsPart)\(targetReps) reps"
+            return "\(setsPart)\(targetReps) 次"
         } else if let targetWeight {
-            return "\(setsPart)\(StepperLogic.format(targetWeight)) pounds"
+            return "\(setsPart)\(StepperLogic.format(targetWeight))磅"
         }
-        return "no history"
+        return "无记录"
     }
 
     @ViewBuilder
@@ -112,7 +112,7 @@ struct ExerciseListRow: View {
         let stateText: String
         switch state {
         case .completed: stateText = "completed"
-        case .active: stateText = "current exercise"
+        case .active: stateText = "当前动作"
         case .pending(let n): stateText = "number \(n)"
         }
         return "\(name), \(accessibilitySubtitle), \(stateText)"
@@ -121,10 +121,10 @@ struct ExerciseListRow: View {
 
 #Preview("ExerciseListRow") {
     VStack(spacing: 8) {
-        ExerciseListRow(name: "Back Squat", lastSets: 4, targetWeight: 225, targetReps: 5, state: .completed)
-        ExerciseListRow(name: "Walking Lunge", lastSets: 3, targetWeight: 40, targetReps: 12, state: .active)
-        ExerciseListRow(name: "Leg Press", lastSets: 3, targetWeight: 360, targetReps: 10, state: .pending(number: 4))
-        ExerciseListRow(name: "Nordic Curl", lastSets: nil, targetWeight: nil, targetReps: nil, state: .pending(number: 5))
+        ExerciseListRow(name: "深蹲", lastSets: 4, targetWeight: 225, targetReps: 5, state: .completed)
+        ExerciseListRow(name: "行走弓步", lastSets: 3, targetWeight: 40, targetReps: 12, state: .active)
+        ExerciseListRow(name: "腿举", lastSets: 3, targetWeight: 360, targetReps: 10, state: .pending(number: 4))
+        ExerciseListRow(name: "北欧挺", lastSets: nil, targetWeight: nil, targetReps: nil, state: .pending(number: 5))
     }
     .padding(20)
     .background(Color.uplift.bgElev)

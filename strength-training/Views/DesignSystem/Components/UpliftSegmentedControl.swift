@@ -65,27 +65,27 @@ struct UpliftSegmentedControl: View {
 
 #Preview("UpliftSegmentedControl") {
     @Previewable @State var mode = "strength"
-    @Previewable @State var range = "3mo"
+    @Previewable @State var range = "3个月"
     @Previewable @State var day = "arms"
 
     VStack(spacing: 20) {
         UpliftSegmentedControl(
             segments: [
-                UpliftSegment(id: "strength", label: "Strength", icon: "bolt.fill"),
-                UpliftSegment(id: "endurance", label: "Endurance", icon: "flame.fill"),
+                UpliftSegment(id: "strength", label: "力量", icon: "bolt.fill"),
+                UpliftSegment(id: "endurance", label: "耐力", icon: "flame.fill"),
             ],
             selection: $mode
         )
         UpliftSegmentedControl(
-            segments: ["Week", "Month", "3 mo", "Year", "All"].map {
+            segments: ["本周", "本月", "3 个月", "今年", "全部"].map {
                 UpliftSegment(id: $0.lowercased().replacingOccurrences(of: " ", with: ""), label: $0)
             },
             selection: $range
         )
         UpliftSegmentedControl(
             segments: [
-                UpliftSegment(id: "arms", label: "Arms", ink: .uplift.armsInk),
-                UpliftSegment(id: "legs", label: "Legs", ink: .uplift.legsInk),
+                UpliftSegment(id: "arms", label: "上肢", ink: .uplift.armsInk),
+                UpliftSegment(id: "legs", label: "下肢", ink: .uplift.legsInk),
             ],
             selection: $day
         )

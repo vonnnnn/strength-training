@@ -39,9 +39,9 @@ extension SectionHeader where Trailing == EmptyView {
 
 #Preview("SectionHeader") {
     VStack(spacing: 0) {
-        SectionHeader("This week")
-        SectionHeader("Recent sessions") {
-            Text("March")
+        SectionHeader("本周")
+        SectionHeader("最近训练") {
+            Text("三月")
                 .font(.uplift.text(13, weight: .medium))
                 .foregroundStyle(Color.uplift.accent)
         }

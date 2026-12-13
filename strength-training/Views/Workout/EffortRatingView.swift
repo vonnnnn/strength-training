@@ -58,7 +58,7 @@ struct EffortRatingView: View {
             .padding(.horizontal, 20)
             .padding(.top, 8)
 
-            Text("Rate Your Effort")
+            Text("给本次训练打分")
                 .font(.uplift.display(22, weight: .bold))
                 .foregroundStyle(Color.uplift.fg)
 
@@ -120,7 +120,7 @@ struct EffortRatingView: View {
                         .font(.uplift.text(15, weight: .medium))
                         .foregroundStyle(Color.uplift.fg)
                 } else {
-                    Text("Rate your effort")
+                    Text("给你的努力打分")
                         .font(.body)
                         .foregroundStyle(Color.uplift.fgMuted)
                 }
@@ -131,7 +131,7 @@ struct EffortRatingView: View {
 
             Spacer()
 
-            Button("Skip") {
+            Button("跳过") {
                 onSkip()
             }
             .font(.uplift.text(14, weight: .medium))

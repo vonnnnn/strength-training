@@ -39,35 +39,35 @@ struct SettingsView: View {
                                     await healthKitService.requestAuthorization()
                                 }
                             } label: {
-                                Label("Connect Apple Health", systemImage: "heart.fill")
+                                Label("连接 Apple 健康", systemImage: "heart.fill")
                             }
                         case true?:
-                            Label("Apple Health Connected", systemImage: "checkmark.circle.fill")
+                            Label("Apple 健康已连接", systemImage: "checkmark.circle.fill")
                                 .foregroundStyle(Color.uplift.ahGreen)
                         case false?:
                             VStack(alignment: .leading, spacing: 4) {
-                                Label("Apple Health Not Authorized", systemImage: "exclamationmark.triangle")
+                                Label("Apple 健康未授权", systemImage: "exclamationmark.triangle")
                                     .foregroundStyle(Color.uplift.customBadge)
-                                Text("Open Settings > Privacy > Health to grant access.")
+                                Text("请前往“设置 > 隐私与安全性 > 健康”授予权限。")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
                         }
                     } else {
-                        Label("Apple Health Not Available", systemImage: "heart.slash")
+                        Label("Apple 健康不可用", systemImage: "heart.slash")
                             .foregroundStyle(.secondary)
                     }
                 } header: {
-                    sectionHeader("Health")
+                    sectionHeader("健康")
                 } footer: {
-                    sectionFooter("When connected, workouts are saved to Apple Health for Activity Ring credit and fitness tracking.")
+                    sectionFooter("连接后，训练会保存到 Apple 健康，用于活动圆环和健身记录。")
                 }
                 .listRowBackground(Color.uplift.surface1)
 
                 Section {
                     UpliftSegmentedControl(
                         segments: ProgressionAggressiveness.allCases.map { mode in
-                            UpliftSegment(id: mode.rawValue, label: mode.rawValue)
+                            UpliftSegment(id: mode.rawValue, label: mode.displayName)
                         },
                         selection: $aggressiveness
                     )
@@ -75,9 +75,9 @@ struct SettingsView: View {
                     .padding(.vertical, 4)
                     .listRowBackground(Color.clear)
                 } header: {
-                    sectionHeader("Progressive Overload")
+                    sectionHeader("渐进超负荷")
                 } footer: {
-                    sectionFooter("Moderate recommends a weight increase after 2 consistent sessions. Conservative requires 3.")
+                    sectionFooter("适中：连续 2 次达标后建议加重量；保守：需要连续 3 次。")
                 }
                 .listRowBackground(Color.uplift.surface1)
 
@@ -85,26 +85,26 @@ struct SettingsView: View {
 
                 Section {
                     Button(action: exportBackup) {
-                        Label("Export Backup", systemImage: "square.and.arrow.up")
+                        Label("导出备份", systemImage: "square.and.arrow.up")
                             .foregroundStyle(Color.uplift.accent)
                     }
 
                     Button {
                         isImporting = true
                     } label: {
-                        Label("Restore from Backup", systemImage: "square.and.arrow.down")
+                        Label("从备份恢复", systemImage: "square.and.arrow.down")
                             .foregroundStyle(Color.uplift.customBadge)
                     }
                 } header: {
-                    sectionHeader("Data Management")
+                    sectionHeader("数据管理")
                 } footer: {
-                    sectionFooter("Export a complete backup of your data as a JSON file for safekeeping or to transfer to another device. Restoring replaces all current data.")
+                    sectionFooter("将全部数据导出为 JSON 文件备份，或用于转移到另一台设备。恢复备份会替换当前所有数据。")
                 }
                 .listRowBackground(Color.uplift.surface1)
             }
             .scrollContentBackground(.hidden)
             .background(Color.uplift.bgElev)
-            .navigationTitle("Settings")
+            .navigationTitle("设置")
             .fileImporter(
                 isPresented: $isImporting,
                 allowedContentTypes: [.json],
@@ -113,28 +113,28 @@ struct SettingsView: View {
                 handleImportResult(result)
             }
             .confirmationDialog(
-                "Restore Backup?",
+                "从备份恢复？",
                 isPresented: $showRestoreConfirmation,
                 titleVisibility: .visible
             ) {
-                Button("Replace All Data", role: .destructive) {
+                Button("替换全部数据", role: .destructive) {
                     if let data = pendingRestoreData {
                         performRestore(data: data)
                     }
                 }
-                Button("Cancel", role: .cancel) {
+                Button("取消", role: .cancel) {
                     pendingRestoreData = nil
                 }
             } message: {
-                Text("This will permanently replace all current workout data. This cannot be undone.")
+                Text("这将永久替换当前所有训练数据，无法撤销。")
             }
-            .alert("Error", isPresented: $showError) {
-                Button("OK", role: .cancel) {}
+            .alert("出错了", isPresented: $showError) {
+                Button("确定", role: .cancel) {}
             } message: {
                 Text(errorMessage)
             }
-            .alert("Success", isPresented: $showSuccess) {
-                Button("OK", role: .cancel) {}
+            .alert("成功", isPresented: $showSuccess) {
+                Button("确定", role: .cancel) {}
             } message: {
                 Text(successMessage)
             }
@@ -150,13 +150,13 @@ struct SettingsView: View {
             case .available:
                 if cloudKitSyncService.isSyncing {
                     HStack {
-                        Label("Syncing", systemImage: "arrow.triangle.2.circlepath.icloud")
+                        Label("同步中", systemImage: "arrow.triangle.2.circlepath.icloud")
                         Spacer()
                         ProgressView()
                     }
                 } else if let error = cloudKitSyncService.syncError {
                     VStack(alignment: .leading, spacing: 4) {
-                        Label("Sync Error", systemImage: "exclamationmark.icloud")
+                        Label("同步出错", systemImage: "exclamationmark.icloud")
                             .foregroundStyle(Color.uplift.customBadge)
                         Text(error)
                             .font(.caption)
@@ -164,7 +164,7 @@ struct SettingsView: View {
                     }
                 } else {
                     HStack {
-                        Label("iCloud Sync Active", systemImage: "checkmark.icloud.fill")
+                        Label("iCloud 同步已开启", systemImage: "checkmark.icloud.fill")
                             .foregroundStyle(Color.uplift.ahGreen)
                         Spacer()
                         if let lastSync = cloudKitSyncService.lastSyncDate {
@@ -177,33 +177,33 @@ struct SettingsView: View {
 
             case .noAccount:
                 VStack(alignment: .leading, spacing: 4) {
-                    Label("iCloud Not Signed In", systemImage: "icloud.slash")
+                    Label("未登录 iCloud", systemImage: "icloud.slash")
                         .foregroundStyle(Color.uplift.customBadge)
-                    Text("Sign in to iCloud in Settings to sync your workout data across devices.")
+                    Text("请在“设置”中登录 iCloud，以在设备间同步训练数据。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
 
             case .restricted:
-                Label("iCloud Restricted", systemImage: "exclamationmark.icloud")
+                Label("iCloud 受限", systemImage: "exclamationmark.icloud")
                     .foregroundStyle(.secondary)
 
             case .temporarilyUnavailable:
-                Label("iCloud Temporarily Unavailable", systemImage: "exclamationmark.icloud")
+                Label("iCloud 暂时不可用", systemImage: "exclamationmark.icloud")
                     .foregroundStyle(.secondary)
 
             case .couldNotDetermine:
-                Label("Checking iCloud Status...", systemImage: "icloud")
+                Label("正在检查 iCloud 状态…", systemImage: "icloud")
                     .foregroundStyle(.secondary)
 
             @unknown default:
-                Label("iCloud Unavailable", systemImage: "icloud.slash")
+                Label("iCloud 不可用", systemImage: "icloud.slash")
                     .foregroundStyle(.secondary)
             }
         } header: {
-            sectionHeader("iCloud Sync")
+            sectionHeader("iCloud 同步")
         } footer: {
-            sectionFooter("Your workout data automatically syncs to iCloud and is available across all your devices. Data persists even if you uninstall the app.")
+            sectionFooter("训练数据会自动同步到 iCloud，在所有设备上可用；即使卸载 App，数据也会保留。")
         }
         .listRowBackground(Color.uplift.surface1)
     }
@@ -254,7 +254,7 @@ struct SettingsView: View {
         case .success(let urls):
             guard let url = urls.first else { return }
             guard url.startAccessingSecurityScopedResource() else {
-                errorMessage = "Could not access the selected file."
+                errorMessage = "无法访问所选文件。"
                 showError = true
                 return
             }
@@ -275,7 +275,7 @@ struct SettingsView: View {
     private func performRestore(data: Data) {
         do {
             try BackupService.restore(from: data, context: modelContext)
-            successMessage = "Backup restored successfully."
+            successMessage = "备份恢复成功。"
             showSuccess = true
         } catch {
             errorMessage = error.localizedDescription

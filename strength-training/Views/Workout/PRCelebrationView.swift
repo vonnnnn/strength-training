@@ -29,7 +29,7 @@ struct PRCelebrationView: View {
             VStack(spacing: 0) {
                 HStack {
                     Spacer()
-                    CircleButton(icon: "xmark", accessibilityLabel: "Dismiss celebration") {
+                    CircleButton(icon: "xmark", accessibilityLabel: "关闭庆祝") {
                         onDismiss()
                     }
                 }
@@ -64,7 +64,7 @@ struct PRCelebrationView: View {
                 .frame(height: 200)
                 .accessibilityHidden(true)
 
-                Text("Personal record")
+                Text("个人纪录")
                     .textCase(.uppercase)
                     .font(.uplift.text(12, weight: .semibold))
                     .tracking(1.2)
@@ -75,7 +75,7 @@ struct PRCelebrationView: View {
                     .scaleEffect(appeared ? 1 : 0.85)
                     .padding(.top, 2)
 
-                Text("pounds × \(context.reps) rep\(context.reps == 1 ? "" : "s")")
+                Text("磅 × \(context.reps) rep\(context.reps == 1 ? "" : "s")")
                     .font(.uplift.text(18, weight: .medium))
                     .kerning(-0.2)
                     .foregroundStyle(Color.uplift.fgMuted)
@@ -87,8 +87,8 @@ struct PRCelebrationView: View {
                     .padding(.top, 18)
 
                 (
-                    Text("1RM est. ").font(.uplift.text(13, weight: .medium))
-                    + Text("\(Int(context.e1RM.rounded())) lb").font(.uplift.mono(13, weight: .semibold))
+                    Text("预估 1RM ").font(.uplift.text(13, weight: .medium))
+                    + Text("\(Int(context.e1RM.rounded())) 磅").font(.uplift.mono(13, weight: .semibold))
                 )
                 .foregroundStyle(Color.uplift.fgMuted)
                 .padding(.top, 4)
@@ -102,7 +102,7 @@ struct PRCelebrationView: View {
                 Button {
                     onDismiss()
                 } label: {
-                    Text("Continue workout")
+                    Text("继续训练")
                         .font(.uplift.text(16, weight: .semibold))
                         .kerning(-0.2)
                         .frame(maxWidth: .infinity)
@@ -117,7 +117,7 @@ struct PRCelebrationView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(
-            "Personal record. \(context.exerciseName), \(StepperLogic.format(context.weight)) pounds for \(context.reps) reps."
+            "个人纪录：\(context.exerciseName)，\(StepperLogic.format(context.weight))磅 × \(context.reps) 次。"
         )
         .onAppear {
             HapticService.workoutCompleted()
@@ -129,18 +129,18 @@ struct PRCelebrationView: View {
     /// (a rep-driven PR at equal/lower weight has no meaningful weight gain).
     private var deltaPillText: String {
         if context.weightDelta > 0 {
-            return "+\(StepperLogic.format(context.weightDelta)) lb"
+            return "+\(StepperLogic.format(context.weightDelta)) 磅"
         }
         let e1rmDelta = context.e1RM - E1RM.estimate(
             weightLbs: context.previousWeight, reps: context.previousReps
         )
-        return "+\(StepperLogic.format(e1rmDelta)) lb est. 1RM"
+        return "+\(StepperLogic.format(e1rmDelta)) 磅 预估 1RM"
     }
 
     private var deltaCard: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Previous best")
+                Text("上次最佳")
                     .textCase(.uppercase)
                     .font(.uplift.text(11, weight: .semibold))
                     .tracking(0.4)
@@ -171,7 +171,7 @@ struct PRCelebrationView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "Previous best \(StepperLogic.format(context.previousWeight)) pounds for \(context.previousReps) reps, \(context.previousDateLabel). Up \(deltaPillText)."
+            "上次最佳：\(StepperLogic.format(context.previousWeight))磅 × \(context.previousReps) 次，\(context.previousDateLabel)，提升 \(deltaPillText)。"
         )
     }
 }
@@ -209,13 +209,13 @@ private struct FireworkRays: View {
 #Preview("PRCelebrationView") {
     PRCelebrationView(
         context: PRCelebrationContext(
-            exerciseName: "Back Squat",
+            exerciseName: "深蹲",
             weight: 235,
             reps: 5,
             e1RM: 274.2,
             previousWeight: 225,
             previousReps: 5,
-            previousDateLabel: "3 wk ago",
+            previousDateLabel: "3 周前",
             weightDelta: 10
         ),
         onDismiss: {}

@@ -7,7 +7,7 @@ import SwiftUI
 
 /// Selectable day-type card for the Today picker.
 /// Selected: accent border + top-right radial glow + filled check.
-/// Suspended: "N exercises in progress" badge under the subtitle.
+/// Suspended: "个动作进行中" badge under the subtitle.
 struct DayPickerCard: View {
     let dayType: DayType
     let lastDuration: String?      // "52 min" — appended as "· 52 min last time"
@@ -21,13 +21,13 @@ struct DayPickerCard: View {
                 DayChip(dayType: dayType, size: .md)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(dayType.rawValue)
+                    Text(dayType.displayName)
                         .font(.uplift.display(19, weight: .semibold))
                         .kerning(-0.3)
                         .foregroundStyle(Color.uplift.fg)
                     subtitle
                     if let inProgressCount {
-                        Text("\(inProgressCount) exercise\(inProgressCount == 1 ? "" : "s") in progress")
+                        Text("\(inProgressCount) 个动作进行中")
                             .font(.uplift.text(11, weight: .semibold))
                             .foregroundStyle(Color.uplift.accent)
                             .padding(.horizontal, 8)
@@ -84,7 +84,7 @@ struct DayPickerCard: View {
         if let lastDuration {
             text = text
                 + Text(" · ").font(.uplift.text(12, weight: .medium))
-                + Text("\(lastDuration) last time").font(.uplift.mono(12, weight: .medium))
+                + Text("上次 \(lastDuration)").font(.uplift.mono(12, weight: .medium))
         }
         return text
             .foregroundStyle(Color.uplift.fgMuted)
@@ -92,11 +92,11 @@ struct DayPickerCard: View {
     }
 
     private var accessibilityText: String {
-        var parts = [dayType.rawValue, dayType.subtitle]
-        if let lastDuration { parts.append("\(lastDuration) last time") }
+        var parts = [dayType.displayName, dayType.subtitle]
+        if let lastDuration { parts.append("上次 \(lastDuration)") }
         if let inProgressCount {
             let plural = inProgressCount == 1 ? "" : "s"
-            parts.append("\(inProgressCount) exercise\(plural) in progress")
+            parts.append("\(inProgressCount) 个动作进行中")
         }
         return parts.joined(separator: ", ")
     }
@@ -104,8 +104,8 @@ struct DayPickerCard: View {
 
 #Preview("DayPickerCard") {
     VStack(spacing: 8) {
-        DayPickerCard(dayType: .arms, lastDuration: "47 min", isSelected: false, inProgressCount: nil) {}
-        DayPickerCard(dayType: .legs, lastDuration: "52 min", isSelected: true, inProgressCount: nil) {}
+        DayPickerCard(dayType: .arms, lastDuration: "47 分钟", isSelected: false, inProgressCount: nil) {}
+        DayPickerCard(dayType: .legs, lastDuration: "52 分钟", isSelected: true, inProgressCount: nil) {}
         DayPickerCard(dayType: .fullBody, lastDuration: nil, isSelected: false, inProgressCount: 3) {}
     }
     .padding(20)

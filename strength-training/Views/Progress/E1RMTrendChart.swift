@@ -12,7 +12,7 @@ struct E1RMTrendChart: View {
     var body: some View {
         Group {
             if data.isEmpty {
-                Text("Complete workouts to see your estimated 1RM trend")
+                Text("完成训练后可以看到预估 1RM 趋势")
                     .font(.uplift.text(13, weight: .medium))
                     .foregroundStyle(Color.uplift.fgDim)
                     .frame(maxWidth: .infinity)
@@ -21,7 +21,7 @@ struct E1RMTrendChart: View {
                 Chart {
                     ForEach(data) { point in
                         LineMark(
-                            x: .value("Date", point.date),
+                            x: .value("日期", point.date),
                             y: .value("e1RM", point.value)
                         )
                         .interpolationMethod(.catmullRom)
@@ -29,7 +29,7 @@ struct E1RMTrendChart: View {
 
                         if point.isPR {
                             PointMark(
-                                x: .value("Date", point.date),
+                                x: .value("日期", point.date),
                                 y: .value("e1RM", point.value)
                             )
                             .symbol(.asterisk)
@@ -42,7 +42,7 @@ struct E1RMTrendChart: View {
                             }
                         } else {
                             PointMark(
-                                x: .value("Date", point.date),
+                                x: .value("日期", point.date),
                                 y: .value("e1RM", point.value)
                             )
                             .symbolSize(30)

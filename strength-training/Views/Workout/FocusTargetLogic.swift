@@ -14,7 +14,7 @@ enum FocusTargetLogic {
     struct Prefill: Equatable {
         let weight: Double
         let reps: Int
-        let weightDelta: String?   // "+5 lb" → weight stepper target dress
+        let weightDelta: String?   // "+5 磅" → weight stepper target dress
         let repsDelta: String?     // "+1"    → reps stepper target dress
     }
 
@@ -38,7 +38,7 @@ enum FocusTargetLogic {
             switch suggestion.basis {
             case .consistent:
                 let delta = suggestion.targetWeight - lastBest.weight
-                if delta > 0 { weightDelta = "+\(StepperLogic.format(delta)) lb" }
+                if delta > 0 { weightDelta = "+\(StepperLogic.format(delta)) 磅" }
             case .improving:
                 let delta = suggestion.targetReps - lastBest.reps
                 if delta > 0 { repsDelta = "+\(delta)" }

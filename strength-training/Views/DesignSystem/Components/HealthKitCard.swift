@@ -43,7 +43,7 @@ struct HealthKitCard: View {
             .frame(maxHeight: .infinity)   // wash runs flush to the card's edges
             .background(Color.uplift.ahGreen.opacity(0.14))
             .accessibilityElement()   // glyph is decorative-only; expose the badge itself
-            .accessibilityLabel("Apple Health live workout")
+            .accessibilityLabel("Apple 健康实时训练")
     }
 
     private func tile(icon: String, iconColor: Color, value: String, unit: String?, pulses: Bool = false) -> some View {
@@ -76,9 +76,9 @@ struct HealthKitCard: View {
     private func tileAccessibilityLabel(icon: String, value: String, unit: String?) -> String {
         let unitText = unit.map { " \($0)" } ?? ""
         switch icon {
-        case "heart.fill": return "Heart rate \(value)\(unitText)"
-        case "flame.fill": return "Calories \(value)\(unitText)"
-        case "clock.fill": return "Elapsed time \(value)"
+        case "heart.fill": return "心率 \(value)\(unitText)"
+        case "flame.fill": return "卡路里 \(value)\(unitText)"
+        case "clock.fill": return "已用时间 \(value)"
         default: return "\(value)\(unitText)"
         }
     }

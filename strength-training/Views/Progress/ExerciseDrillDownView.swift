@@ -46,9 +46,9 @@ private struct DrillDownContent: View {
                     .padding(.top, 14)
                 topSetCard
                     .padding(.top, 8)
-                SectionHeader("Estimated 1RM trend")
+                SectionHeader("预估 1RM 趋势")
                 E1RMTrendChart(data: viewModel.e1rmTrendData)
-                SectionHeader("Recent sessions")
+                SectionHeader("最近训练")
                 recentSessionRows
             }
             .padding(.horizontal, 20)
@@ -73,7 +73,7 @@ private struct DrillDownContent: View {
             .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(exercise.dayType.rawValue)")
+                Text("\(exercise.dayType.displayName)")
                     .textCase(.uppercase)
                     .font(.uplift.text(11, weight: .semibold))
                     .tracking(0.4)
@@ -127,7 +127,7 @@ private struct DrillDownContent: View {
                 .frame(width: 40, height: 40)
                 .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Personal best")
+                    Text("个人最佳")
                         .textCase(.uppercase)
                         .font(.uplift.text(11, weight: .semibold))
                         .tracking(0.3)
@@ -141,7 +141,7 @@ private struct DrillDownContent: View {
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text("1RM est.")
+                    Text("预估 1RM")
                         .textCase(.uppercase)
                         .font(.uplift.text(11, weight: .semibold))
                         .tracking(0.3)
@@ -155,7 +155,7 @@ private struct DrillDownContent: View {
                     .fill(Color.uplift.surface1)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Personal best \(StepperLogic.format(best.weight)) pounds for \(best.reps) reps, estimated 1 rep max \(Int((viewModel.allTimeE1RM ?? 0).rounded())) pounds")
+            .accessibilityLabel("个人最佳：\(StepperLogic.format(best.weight)) 磅 × \(best.reps) 次，预估 1RM \(Int((viewModel.allTimeE1RM ?? 0).rounded())) 磅")
         }
     }
 
@@ -176,17 +176,17 @@ private struct DrillDownContent: View {
     private var topSetCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Top set")
+                Text("最大重量组")
                     .font(.uplift.text(13, weight: .semibold))
                     .foregroundStyle(Color.uplift.fg)
                 Spacer()
-                Text("per session in range")
+                Text("每次训练（该时间段）")
                     .font(.uplift.text(12, weight: .medium))
                     .foregroundStyle(Color.uplift.fgMuted)
             }
             UpliftSegmentedControl(
                 segments: ExerciseDrillDownViewModel.TopSetMetric.allCases.map {
-                    UpliftSegment(id: $0.rawValue, label: $0.rawValue)
+                    UpliftSegment(id: $0.rawValue, label: $0.displayName)
                 },
                 selection: Binding(
                     get: { viewModel.topSetMetric.rawValue },
@@ -194,7 +194,7 @@ private struct DrillDownContent: View {
                 )
             )
             if viewModel.topSetBars.isEmpty {
-                Text("No sessions in this range")
+                Text("该时间段内没有训练")
                     .font(.uplift.text(13, weight: .medium))
                     .foregroundStyle(Color.uplift.fgDim)
                     .frame(maxWidth: .infinity)
@@ -202,7 +202,7 @@ private struct DrillDownContent: View {
             } else {
                 Chart(viewModel.topSetBars) { bar in
                     BarMark(
-                        x: .value("Date", bar.date, unit: .day),
+                        x: .value("日期", bar.date, unit: .day),
                         y: .value("Value", bar.value)
                     )
                     .foregroundStyle(bar.isPR ? Color.uplift.pr : Color.uplift.accent.opacity(0.75))
@@ -238,7 +238,7 @@ private struct DrillDownContent: View {
     private var recentSessionRows: some View {
         VStack(spacing: 6) {
             if viewModel.recentSessions.isEmpty {
-                Text("No sessions in this range")
+                Text("该时间段内没有训练")
                     .font(.uplift.text(13, weight: .medium))
                     .foregroundStyle(Color.uplift.fgDim)
                     .padding(.vertical, 8)
@@ -254,7 +254,7 @@ private struct DrillDownContent: View {
                                 Image(systemName: "trophy.fill")
                                     .font(.system(size: 11))
                                     .foregroundStyle(Color.uplift.pr)
-                                    .accessibilityLabel("Personal record")
+                                    .accessibilityLabel("个人纪录")
                             }
                         }
                         Text("\(session.sets) set\(session.sets == 1 ? "" : "s")")
@@ -270,7 +270,7 @@ private struct DrillDownContent: View {
                         .fill(Color.uplift.surface1)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(PrevSessionsStripData.relativeLabel(for: session.date)), \(session.sets) sets, top set \(StepperLogic.format(session.topWeight)) pounds for \(session.topReps) reps\(session.isPR ? ", personal record" : "")")
+                .accessibilityLabel("\(PrevSessionsStripData.relativeLabel(for: session.date))，\(session.sets) 组，最大重量组 \(StepperLogic.format(session.topWeight))磅 × \(session.topReps) 次\(session.isPR ? "，个人纪录" : "")")
             }
         }
     }

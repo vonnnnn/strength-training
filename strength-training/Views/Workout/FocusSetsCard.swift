@@ -16,7 +16,7 @@ struct FocusSetsCard: View {
         VStack(spacing: 0) {
             header
             if sets.isEmpty {
-                Text("No sets yet")
+                Text("还没有记录组数")
                     .font(.uplift.text(13, weight: .medium))
                     .foregroundStyle(Color.uplift.fgDim)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -42,10 +42,10 @@ struct FocusSetsCard: View {
 
     private var header: some View {
         HStack {
-            Text("SET")
+            Text("组")
             Spacer()
-            Text("WEIGHT").frame(width: 64, alignment: .trailing)
-            Text("REPS").frame(width: 48, alignment: .trailing)
+            Text("重量").frame(width: 64, alignment: .trailing)
+            Text("次数").frame(width: 48, alignment: .trailing)
         }
         .font(.uplift.text(11, weight: .bold))
         .tracking(0.4)
@@ -84,7 +84,7 @@ struct FocusSetsCard: View {
         .padding(.vertical, 10)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Set \(set.setNumber), \(StepperLogic.format(set.weightLbs)) pounds, \(set.reps) reps")
+        .accessibilityLabel("第 \(set.setNumber) 组，\(StepperLogic.format(set.weightLbs))磅，\(set.reps) 次")
         .swipeToDelete { onDelete(set) }
     }
 }
@@ -117,7 +117,7 @@ private struct SwipeToDeleteModifier: ViewModifier {
                     }
                     .buttonStyle(.plain)
                     .opacity(min(1, Double(offsetX / -revealWidth)))
-                    .accessibilityLabel("Delete set")
+                    .accessibilityLabel("删除该组")
                 }
             }
             .gesture(
@@ -146,7 +146,7 @@ private struct SwipeToDeleteModifier: ViewModifier {
                     withAnimation(.easeOut(duration: 0.2)) { close() }
                 }
             }
-            .accessibilityAction(named: "Delete") { onDelete() }
+            .accessibilityAction(named: "删除") { onDelete() }
     }
 
     private func close() {

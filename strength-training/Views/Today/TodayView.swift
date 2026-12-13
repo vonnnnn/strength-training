@@ -13,7 +13,7 @@ struct TodayView: View {
     @Bindable var workoutVM: WorkoutViewModel
 
     @State private var todayVM = TodayViewModel()
-    /// Day type pending the "Replace Current Workout?" confirmation.
+    /// Day type pending the "替换当前训练？" confirmation.
     @State private var confirmingDayType: DayType?
 
     @Query(
@@ -37,7 +37,7 @@ struct TodayView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     header
-                    eyebrow("What are you training?")
+                    eyebrow("今天练什么？")
                         .padding(.top, 20)
                         .padding(.bottom, 10)
                     dayPicker
@@ -69,31 +69,31 @@ struct TodayView: View {
             )
         }
         .confirmationDialog(
-            "Cancel Workout?",
+            "取消训练？",
             isPresented: $workoutVM.showCancelConfirmation,
             titleVisibility: .visible
         ) {
-            Button("Cancel Workout", role: .destructive) {
+            Button("取消训练", role: .destructive) {
                 workoutVM.cancelSuspendedSession()
             }
-            Button("Keep Training", role: .cancel) {}
+            Button("继续训练", role: .cancel) {}
         } message: {
-            let dayName = workoutVM.suspendedSession?.dayType.rawValue ?? "current"
-            Text("Your \(dayName) Day workout will be discarded. This can't be undone.")
+            let dayName = workoutVM.suspendedSession?.dayType.displayName ?? "当前"
+            Text("你的\(dayName)训练将被丢弃，无法撤销。")
         }
         .confirmationDialog(
-            "Apple Health Workout",
+            "Apple 健康训练",
             isPresented: $workoutVM.showHealthKitKeepPrompt,
             titleVisibility: .visible
         ) {
-            Button("Delete from Apple Health", role: .destructive) {
+            Button("从 Apple 健康中删除", role: .destructive) {
                 workoutVM.deleteHealthKitWorkout()
             }
-            Button("Keep in Apple Health") {
+            Button("保留在 Apple 健康中") {
                 workoutVM.keepHealthKitWorkout()
             }
         } message: {
-            Text("This workout has been running for over 5 minutes. Would you also like to delete it from Apple Health?")
+            Text("本次训练已进行超过 5 分钟，是否同时从 Apple 健康中删除？")
         }
         .onChange(of: workoutVM.showHealthKitKeepPrompt) { _, newValue in
             if !newValue {
@@ -101,7 +101,7 @@ struct TodayView: View {
             }
         }
         .confirmationDialog(
-            "Replace Current Workout?",
+            "替换当前训练？",
             isPresented: Binding(
                 get: { confirmingDayType != nil },
                 set: { if !$0 { confirmingDayType = nil } }
@@ -109,18 +109,18 @@ struct TodayView: View {
             titleVisibility: .visible
         ) {
             if let dayType = confirmingDayType {
-                Button("Start \(dayType.rawValue) Day", role: .destructive) {
+                Button("开始\(dayType.displayName)训练", role: .destructive) {
                     workoutVM.abandonSuspendedAndStart(dayType: dayType)
                     confirmingDayType = nil
                 }
             }
-            Button("Cancel", role: .cancel) {
+            Button("取消", role: .cancel) {
                 confirmingDayType = nil
             }
         } message: {
             let count = workoutVM.suspendedInProgressExerciseCount
-            let dayName = workoutVM.suspendedSession?.dayType.rawValue ?? "current"
-            Text("Your \(dayName) Day workout has \(count) exercise\(count == 1 ? "" : "s") in progress. Starting a new workout will discard it.")
+            let dayName = workoutVM.suspendedSession?.dayType.displayName ?? "当前"
+            Text("你的\(dayName)训练有 \(count) 个动作进行中，开始新训练会丢弃它。")
         }
     }
 
@@ -131,7 +131,7 @@ struct TodayView: View {
             Text(Date.now.formatted(.dateTime.weekday(.wide).month(.wide).day()))
                 .font(.uplift.text(13, weight: .medium))
                 .foregroundStyle(Color.uplift.fgMuted)
-            Text("Today")
+            Text("今天")
                 .font(.uplift.display(34, weight: .bold))
                 .kerning(-0.8)
                 .foregroundStyle(Color.uplift.fg)
@@ -181,7 +181,7 @@ struct TodayView: View {
             HStack(spacing: 8) {
                 Image(systemName: isResume ? "arrow.right" : "bolt.fill")
                     .font(.system(size: 16, weight: .semibold))
-                Text(isResume ? "Resume workout" : "Start workout")
+                Text(isResume ? "继续训练" : "开始训练")
                     .font(.uplift.text(16, weight: .semibold))
                     .kerning(-0.2)
             }
@@ -210,7 +210,7 @@ struct TodayView: View {
         Button {
             workoutVM.showCancelConfirmation = true
         } label: {
-            Text("Cancel workout")
+            Text("取消训练")
                 .font(.uplift.text(13, weight: .medium))
                 .foregroundStyle(Color.uplift.fgMuted)
                 .frame(maxWidth: .infinity)
@@ -240,7 +240,7 @@ struct TodayView: View {
 
     private var thisWeekSection: some View {
         Group {
-            SectionHeader("This week")
+            SectionHeader("本周")
             ThisWeekCard(
                 sessionCount: weekSessions.count,
                 volumeText: TodayStats.formatVolume(weekSessions.reduce(0) { $0 + SessionMath.volume(of: $1) }),

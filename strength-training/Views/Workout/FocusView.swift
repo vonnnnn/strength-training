@@ -66,7 +66,7 @@ struct FocusView: View {
             .scrollIndicators(.hidden)
 
             GlassHeader {
-                CircleButton(icon: "chevron.left", accessibilityLabel: "Back to exercise list") {
+                CircleButton(icon: "chevron.left", accessibilityLabel: "返回动作列表") {
                     dismiss()
                 }
                 Spacer()
@@ -120,7 +120,7 @@ struct FocusView: View {
                 Capsule()
                     .fill(exercise.dayType.upliftInk)
                     .frame(width: 4, height: 16)
-                Text("\(exercise.dayType.rawValue) day")
+                Text("\(exercise.dayType.displayName)日")
                     .textCase(.uppercase)
                     .font(.uplift.text(11, weight: .semibold))
                     .tracking(0.4)
@@ -144,8 +144,8 @@ struct FocusView: View {
                     ? .lowWeightHighReps
                     : .highWeightLowReps
             } label: {
-                let next = workoutVM.selectedMode == .highWeightLowReps ? "Endurance" : "Strength"
-                Label("Switch to \(next) mode", systemImage: "arrow.triangle.2.circlepath")
+                let next = workoutVM.selectedMode == .highWeightLowReps ? TrainingMode.lowWeightHighReps.displayName : TrainingMode.highWeightLowReps.displayName
+                Label("切换到\(next)模式", systemImage: "arrow.triangle.2.circlepath")
             }
         } label: {
             // Matches CircleButton visuals; Menu owns the tap.
@@ -159,21 +159,21 @@ struct FocusView: View {
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
         }
-        .accessibilityLabel("More options")
+        .accessibilityLabel("更多选项")
     }
 
     private func stepperFooter(_ focusVM: FocusViewModel) -> some View {
         @Bindable var vm = focusVM
         return HStack(spacing: 10) {
             UpliftStepper(
-                label: "Weight", unit: "lb",
+                label: "重量", unit: "磅",
                 value: $vm.weight, step: 5, range: 0...1000,
                 targetDelta: focusVM.weightDelta,
                 onUserEdit: { focusVM.userEdited() },
                 icon: "scalemass.fill", iconTint: .uplift.weightTint
             )
             UpliftStepper(
-                label: "Reps",
+                label: "次数",
                 value: $vm.reps, step: 1, range: 1...100,
                 targetDelta: focusVM.repsDelta,
                 onUserEdit: { focusVM.userEdited() },
@@ -196,7 +196,7 @@ struct FocusView: View {
                         .foregroundStyle(Color.uplift.fg)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Rest time")
+                .accessibilityLabel("休息时间")
                 .accessibilityValue(WorkoutFormat.elapsed(context.date.timeIntervalSince(focusVM.restAnchor)))
             }
             .padding(.vertical, 12)
@@ -208,7 +208,7 @@ struct FocusView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "checkmark")
                         .font(.system(size: 16, weight: .semibold))
-                    Text("Log set")
+                    Text("记录一组")
                         .font(.uplift.text(15, weight: .semibold))
                 }
                 .frame(maxWidth: .infinity)
@@ -260,7 +260,7 @@ struct FocusView: View {
             exercise: {
                 let descriptor = FetchDescriptor<Exercise>(sortBy: [SortDescriptor(\.sortOrder)])
                 return (try? previewContainer.mainContext.fetch(descriptor))?.first
-                    ?? Exercise(name: "Back Squat", dayType: .legs, muscleGroup: "Quads", sortOrder: 0)
+                    ?? Exercise(name: "深蹲", dayType: .legs, muscleGroup: "股四头", sortOrder: 0)
             }(),
             liftIndex: 1,
             totalLifts: 6

@@ -23,7 +23,7 @@ struct ExerciseLibraryView: View {
     var body: some View {
         NavigationStack {
             List {
-                SearchField(placeholder: "Search exercises", text: $searchText)
+                SearchField(placeholder: "搜索动作", text: $searchText)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 4, trailing: 20))
@@ -57,7 +57,7 @@ struct ExerciseLibraryView: View {
                                 Circle()
                                     .fill(dayType.upliftInk)
                                     .frame(width: 8, height: 8)
-                                Text(dayType.rawValue)
+                                Text(dayType.displayName)
                                     .textCase(.uppercase)
                                     .font(.uplift.text(11, weight: .bold))
                                     .tracking(0.6)
@@ -73,7 +73,7 @@ struct ExerciseLibraryView: View {
 
                 if !searchText.isEmpty,
                    DayType.allCases.filter({ $0 != .fullBody }).allSatisfy({ exercises(for: $0).isEmpty }) {
-                    Text("No matches")
+                    Text("没有匹配结果")
                         .font(.uplift.text(13, weight: .medium))
                         .foregroundStyle(Color.uplift.fgDim)
                         .frame(maxWidth: .infinity)
@@ -84,7 +84,7 @@ struct ExerciseLibraryView: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .background(Color.uplift.bgElev)
-            .navigationTitle("Exercises")
+            .navigationTitle("动作库")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -94,7 +94,7 @@ struct ExerciseLibraryView: View {
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(Color.uplift.fg)
                     }
-                    .accessibilityLabel("Add exercise")
+                    .accessibilityLabel("添加动作")
                 }
             }
             .sheet(isPresented: $showAddSheet) {
@@ -115,7 +115,7 @@ private struct LibraryRow: View {
                     .kerning(-0.2)
                     .foregroundStyle(Color.uplift.fg)
                 if exercise.isCustom {
-                    Text("Custom")
+                    Text("自定义")
                         .textCase(.uppercase)
                         .font(.uplift.text(9, weight: .bold))
                         .tracking(0.4)

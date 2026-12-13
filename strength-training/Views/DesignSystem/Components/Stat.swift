@@ -75,31 +75,31 @@ private struct StatLayout: View {
     VStack(spacing: 20) {
         // Stats card row (session detail pattern)
         HStack(spacing: 14) {
-            Stat(label: "Duration", value: "47", unit: "min")
-            Stat(label: "Volume", value: "12,840", unit: "lb")
-            Stat(label: "Sets", value: "19")
-            Stat(label: "PRs", value: "2", tone: .uplift.pr)
+            Stat(label: "时长", value: "47", unit: "分钟")
+            Stat(label: "总重量", value: "12,840", unit: "磅")
+            Stat(label: "组数", value: "19")
+            Stat(label: "个人纪录", value: "2", tone: .uplift.pr)
         }
         .padding(16)
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.uplift.surface1))
 
         // Summary strip (history pattern)
         HStack(spacing: 12) {
-            SummaryStat(label: "This month", value: "14", unit: "sessions")
+            SummaryStat(label: "本月", value: "14", unit: "sessions")
             Rectangle().fill(Color.uplift.hairline).frame(width: 1)
-            SummaryStat(label: "Volume", value: "187k", unit: "lb")
+            SummaryStat(label: "总重量", value: "187k", unit: "磅")
             Rectangle().fill(Color.uplift.hairline).frame(width: 1)
-            SummaryStat(label: "PRs", value: "6", tone: .uplift.pr)
+            SummaryStat(label: "个人纪录", value: "6", tone: .uplift.pr)
         }
         .padding(16)
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.uplift.surface1))
 
         // 2×2 grid (workout summary pattern)
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 20) {
-            BigStat(label: "Duration", value: "52", unit: "min")
-            BigStat(label: "Volume", value: "14,820", unit: "lb")
-            BigStat(label: "Sets", value: "18")
-            BigStat(label: "PRs", value: "1", tone: .uplift.pr)
+            BigStat(label: "时长", value: "52", unit: "分钟")
+            BigStat(label: "总重量", value: "14,820", unit: "磅")
+            BigStat(label: "组数", value: "18")
+            BigStat(label: "个人纪录", value: "1", tone: .uplift.pr)
         }
         .padding(18)
         .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.uplift.surface1))

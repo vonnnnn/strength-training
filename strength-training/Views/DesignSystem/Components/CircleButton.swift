@@ -32,10 +32,10 @@ struct CircleButton: View {
 
 #Preview("CircleButton") {
     HStack(spacing: 16) {
-        CircleButton(icon: "chevron.left", accessibilityLabel: "Back") {}
-        CircleButton(icon: "chevron.down", accessibilityLabel: "Minimize") {}
-        CircleButton(icon: "ellipsis", accessibilityLabel: "More") {}
-        CircleButton(icon: "plus", size: 44, accessibilityLabel: "Add") {}
+        CircleButton(icon: "chevron.left", accessibilityLabel: "返回") {}
+        CircleButton(icon: "chevron.down", accessibilityLabel: "收起") {}
+        CircleButton(icon: "ellipsis", accessibilityLabel: "更多") {}
+        CircleButton(icon: "plus", size: 44, accessibilityLabel: "添加") {}
     }
     .padding(24)
     .background(Color.uplift.bgElev)

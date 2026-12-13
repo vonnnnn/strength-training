@@ -2,7 +2,7 @@
 //  PairText.swift
 //  strength-training
 //
-//  Canonical "weight × reps" rendering: weight always first, weight numerals
+//  Canonical "重量 × 次数" rendering: weight always first, weight numerals
 //  in weightTint (ice), reps in repsTint (white), separators dim. One place
 //  to change the convention.
 //

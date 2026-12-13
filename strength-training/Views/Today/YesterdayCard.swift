@@ -18,14 +18,14 @@ struct YesterdayCard: View {
             DayChip(dayType: dayType, size: .sm)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(dayType.rawValue)
+                Text(dayType.displayName)
                     .font(.uplift.text(15, weight: .semibold))
                     .kerning(-0.2)
                     .foregroundStyle(Color.uplift.fg)
                 (
-                    Text("\(volumeText) lb").font(.uplift.mono(12, weight: .medium))
+                    Text("\(volumeText) 磅").font(.uplift.mono(12, weight: .medium))
                     + Text(" · ").font(.uplift.text(12, weight: .medium))
-                    + Text("\(setCount) sets").font(.uplift.text(12, weight: .medium))
+                    + Text("\(setCount) 组").font(.uplift.text(12, weight: .medium))
                 )
                 .foregroundStyle(Color.uplift.fgMuted)
             }
@@ -42,7 +42,7 @@ struct YesterdayCard: View {
                         .font(.uplift.mono(12, weight: .semibold))
                         .foregroundStyle(Color.uplift.pr)
                 }
-                .accessibilityLabel("\(prCount) personal record\(prCount == 1 ? "" : "s")")
+                .accessibilityLabel("\(prCount) 个个人纪录")
             }
 
             Image(systemName: "chevron.right")
@@ -60,10 +60,10 @@ struct YesterdayCard: View {
     }
 
     private var cardAccessibilityLabel: String {
-        var label = "\(dayType.rawValue), \(volumeText) pounds, \(setCount) sets"
+        var label = "\(dayType.displayName), \(volumeText)磅, \(setCount) 组"
         if prCount > 0 {
             let plural = prCount == 1 ? "" : "s"
-            label += ", \(prCount) personal record\(plural)"
+            label += "，\(prCount) 个个人纪录"
         }
         return label
     }

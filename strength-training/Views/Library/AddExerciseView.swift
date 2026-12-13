@@ -32,15 +32,15 @@ struct AddExerciseView: View {
                 .padding(.bottom, 14)
 
             HStack {
-                Button("Cancel") { dismiss() }
+                Button("取消") { dismiss() }
                     .font(.uplift.text(16, weight: .medium))
                     .foregroundStyle(Color.uplift.fgMuted)
                 Spacer()
-                Text("New exercise")
+                Text("新建动作")
                     .font(.uplift.text(16, weight: .semibold))
                     .foregroundStyle(Color.uplift.fg)
                 Spacer()
-                Button("Add") { addExercise() }
+                Button("添加") { addExercise() }
                     .font(.uplift.text(16, weight: .semibold))
                     .foregroundStyle(trimmedName.isEmpty ? Color.uplift.fgDim : Color.uplift.accent)
                     .disabled(trimmedName.isEmpty)
@@ -49,19 +49,19 @@ struct AddExerciseView: View {
             .padding(.bottom, 18)
 
             VStack(alignment: .leading, spacing: 18) {
-                field(label: "Name") {
-                    TextField("e.g. Hammer Curl", text: $name)
+                field(label: "名称") {
+                    TextField("例如：锤式弯举", text: $name)
                         .font(.uplift.text(16, weight: .medium))
                         .foregroundStyle(Color.uplift.fg)
                         .autocorrectionDisabled()
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
-                    formLabel("Day type")
+                    formLabel("训练日类型")
                     UpliftSegmentedControl(
                         segments: [
-                            UpliftSegment(id: DayType.arms.rawValue, label: "Arms", ink: .uplift.armsInk),
-                            UpliftSegment(id: DayType.legs.rawValue, label: "Legs", ink: .uplift.legsInk),
+                            UpliftSegment(id: DayType.arms.rawValue, label: DayType.arms.displayName, ink: .uplift.armsInk),
+                            UpliftSegment(id: DayType.legs.rawValue, label: DayType.legs.displayName, ink: .uplift.legsInk),
                         ],
                         selection: Binding(
                             get: { dayType.rawValue },
@@ -70,14 +70,14 @@ struct AddExerciseView: View {
                     )
                 }
 
-                field(label: "Muscle group", optional: true) {
-                    TextField("e.g. Biceps", text: $muscleGroup)
+                field(label: "肌群", optional: true) {
+                    TextField("例如：二头", text: $muscleGroup)
                         .font(.uplift.text(16, weight: .medium))
                         .foregroundStyle(Color.uplift.fg)
                         .autocorrectionDisabled()
                 }
 
-                Text("New exercises appear at the bottom of their day type's section.")
+                Text("新建动作会出现在对应训练日类型的列表底部。")
                     .font(.uplift.text(12, weight: .medium))
                     .foregroundStyle(Color.uplift.fgDim)
                     .padding(.horizontal, 4)
@@ -98,7 +98,7 @@ struct AddExerciseView: View {
         (
             Text(text.uppercased())
                 .font(.uplift.text(11, weight: .bold))
-            + Text(optional ? "  (OPTIONAL)" : "")
+            + Text(optional ? "（可选）" : "")
                 .font(.uplift.text(11, weight: .medium))
                 .foregroundColor(Color.uplift.fgDim)
         )

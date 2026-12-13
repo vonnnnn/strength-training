@@ -30,15 +30,15 @@ enum PrevSessionsStripData {
 
     struct Entry: Identifiable, Equatable {
         let id: UUID          // session/record id
-        let dateLabel: String // "3 wk ago" — rendered uppercase by the card
+        let dateLabel: String // "3 周前" — rendered uppercase by the card
         let runs: [Run]       // one run per consecutive same-weight streak
 
-        /// "20 pounds by 15, 9 reps" style a11y string, one clause per run.
+        /// "20磅 by 15, 9 reps" style a11y string, one clause per run.
         var linesAccessibility: String {
             runs
                 .map { run in
                     let reps = run.reps.map(String.init).joined(separator: ", ")
-                    return "\(StepperLogic.format(run.weight)) pounds by \(reps) reps"
+                    return "\(StepperLogic.format(run.weight))磅 × \(reps) 次"
                 }
                 .joined(separator: ", ")
         }
@@ -92,11 +92,11 @@ enum PrevSessionsStripData {
         let end = calendar.startOfDay(for: now)
         let days = calendar.dateComponents([.day], from: start, to: end).day ?? 0
         switch days {
-        case ..<1: return "Today"
-        case 1: return "Yesterday"
-        case 2...6: return "\(days) days ago"
-        case 7...55: return "\(days / 7) wk ago"
-        default: return "\(days / 30) mo ago"
+        case ..<1: return "今天"
+        case 1: return "昨天"
+        case 2...6: return "\(days) 天前"
+        case 7...55: return "\(days / 7) 周前"
+        default: return "\(days / 30) 个月前"
         }
     }
 }

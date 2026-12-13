@@ -14,7 +14,7 @@ enum BackupError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unsupportedVersion(let v):
-            return "Backup version \(v) is not supported by this version of the app."
+            return "备份版本 \(v) 不受当前 App 版本支持。"
         }
     }
 }

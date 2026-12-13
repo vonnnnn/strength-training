@@ -11,7 +11,7 @@ struct PRsThisMonthCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text("PRs this month")
+                Text("本月个人纪录")
                     .textCase(.uppercase)
                     .font(.uplift.text(11, weight: .semibold))
                     .tracking(0.4)
@@ -23,7 +23,7 @@ struct PRsThisMonthCard: View {
             }
 
             if prs.isEmpty {
-                Text("No new personal records this month. Keep training!")
+                Text("本月还没有新的个人纪录，继续加油！")
                     .font(.uplift.text(13, weight: .medium))
                     .foregroundStyle(Color.uplift.fgDim)
             } else {
@@ -38,7 +38,7 @@ struct PRsThisMonthCard: View {
                             Text(pr.exerciseName)
                                 .font(.uplift.text(14, weight: .medium))
                                 .foregroundStyle(Color.uplift.fg)
-                            Text("\(pr.type.rawValue): \(pr.value, specifier: "%.0f") lbs")
+                            Text("\(pr.type.displayName)：\(pr.value, specifier: "%.0f") 磅")
                                 .font(.uplift.text(11, weight: .medium))
                                 .foregroundStyle(Color.uplift.fgMuted)
                         }
@@ -52,7 +52,7 @@ struct PRsThisMonthCard: View {
                 }
 
                 if prs.count > 5 {
-                    Text("+\(prs.count - 5) more")
+                    Text("还有 \(prs.count - 5) 个")
                         .font(.uplift.text(12, weight: .medium))
                         .foregroundStyle(Color.uplift.fgMuted)
                 }

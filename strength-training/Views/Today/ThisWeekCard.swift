@@ -23,9 +23,9 @@ struct ThisWeekCard: View {
                         .foregroundStyle(Color.uplift.fgMuted)
                 }
                 (
-                    Text("\(volumeText) lb").font(.uplift.mono(12, weight: .medium))
+                    Text("\(volumeText) 磅").font(.uplift.mono(12, weight: .medium))
                     + Text(" · ").font(.uplift.text(12, weight: .medium))
-                    + Text("\(setCount) sets").font(.uplift.text(12, weight: .medium))
+                    + Text("\(setCount) 组").font(.uplift.text(12, weight: .medium))
                 )
                 .foregroundStyle(Color.uplift.fgMuted)
             }
@@ -79,14 +79,14 @@ struct ThisWeekCard: View {
 
     private var statsAccessibilityLabel: String {
         let plural = sessionCount == 1 ? "" : "s"
-        return "\(sessionCount) session\(plural) this week, \(volumeText) pounds, \(setCount) sets"
+        return "本周 \(sessionCount) 次训练，\(volumeText)磅，\(setCount) 组"
     }
 
     private var weekAccessibilityLabel: String {
-        let dayNames = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+        let dayNames = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
         let trained = zip(dayNames, cells)
-            .compactMap { name, cell in cell.trained.map { "\(name): \($0.rawValue)" } }
-        return trained.isEmpty ? "No sessions yet this week" : trained.joined(separator: ", ")
+            .compactMap { name, cell in cell.trained.map { "\(name): \($0.displayName)" } }
+        return trained.isEmpty ? "本周还没有训练" : trained.joined(separator: ", ")
     }
 }
 

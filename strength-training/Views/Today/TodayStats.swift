@@ -12,17 +12,17 @@ enum TodayStats {
     // MARK: - Relative day label
 
     /// Section-header label for the most recent completed session.
-    /// Same day → "Today"; 1 day ago → "Yesterday"; 2–6 days → weekday name;
-    /// 7+ days → "N days ago". (Rendered uppercase by SectionHeader.)
+    /// Same day → "今天"; 1 day ago → "昨天"; 2–6 days → weekday name;
+    /// 7+ days → "几天前". (Rendered uppercase by SectionHeader.)
     static func relativeDayLabel(for date: Date, now: Date = .now, calendar: Calendar = .current) -> String {
         let startNow = calendar.startOfDay(for: now)
         let startDate = calendar.startOfDay(for: date)
         let days = calendar.dateComponents([.day], from: startDate, to: startNow).day ?? 0
         switch days {
         case ..<1:
-            return "Today"
+            return "今天"
         case 1:
-            return "Yesterday"
+            return "昨天"
         case 2...6:
             let formatter = DateFormatter()
             formatter.calendar = calendar
@@ -31,7 +31,7 @@ enum TodayStats {
             formatter.dateFormat = "EEEE"
             return formatter.string(from: date)
         default:
-            return "\(days) days ago"
+            return "\(days) 天前"
         }
     }
 

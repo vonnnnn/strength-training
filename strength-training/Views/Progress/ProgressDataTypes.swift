@@ -9,13 +9,23 @@ import SwiftUI
 // MARK: - Time Range
 
 enum ProgressTimeRange: String, CaseIterable, Identifiable {
-    case week = "Week"
-    case month = "Month"
-    case threeMonths = "3 mo"
-    case year = "Year"
-    case all = "All"
+    case week = "本周"
+    case month = "本月"
+    case threeMonths = "3 个月"
+    case year = "今年"
+    case all = "全部"
 
     var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .week: "本周"
+        case .month: "本月"
+        case .threeMonths: "3 个月"
+        case .year: "今年"
+        case .all: "全部"
+        }
+    }
 
     /// Days the window spans; nil = unbounded.
     var dayCount: Int? {
@@ -92,9 +102,12 @@ struct PersonalRecord: Identifiable {
     let date: Date
 
     enum PRType: String {
-        case estimatedOneRM = "Best e1RM"
-        case topSetWeight = "Top Set"
-        case mostRepsAtWeight = "Most Reps"
+        case estimatedOneRM = "最佳预估 1RM"
+        case topSetWeight = "最大重量组"
+        case mostRepsAtWeight = "最多次数"
+
+        // rawValue already Chinese (display only, not stored)
+        var displayName: String { rawValue }
     }
 }
 

@@ -32,6 +32,20 @@ struct SettingsView: View {
     @AppStorage("weightUnit")
     private var weightUnit: String = WeightUnit.kg.rawValue
 
+    /// Rest length between sets, in seconds. Read by WorkoutViewModel
+    /// (same UserDefaults key); defaults to 90.
+    @AppStorage("restDurationSeconds")
+    private var restDurationSeconds: Int = 90
+
+    /// Segmented-control selection for the rest length. Custom values
+    /// (anything other than 60 / 90 / 120) show the "custom" segment.
+    private var restSelectionBinding: Binding<String> {
+        Binding(
+            get: { [60, 90, 120].contains(restDurationSeconds) ? "\(restDurationSeconds)" : "custom" },
+            set: { if let value = Int($0) { restDurationSeconds = value } }
+        )
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -83,6 +97,29 @@ struct SettingsView: View {
                     sectionHeader("重量单位")
                 } footer: {
                     sectionFooter("公斤模式步进 2.5 公斤，磅模式步进 5 磅。切换后所有重量显示和输入都会跟着变，已有数据不受影响。")
+                }
+                .listRowBackground(Color.uplift.surface1)
+
+                Section {
+                    UpliftSegmentedControl(
+                        segments: [
+                            UpliftSegment(id: "60", label: "60 秒"),
+                            UpliftSegment(id: "90", label: "90 秒"),
+                            UpliftSegment(id: "120", label: "120 秒"),
+                            UpliftSegment(id: "custom", label: "自定义"),
+                        ],
+                        selection: restSelectionBinding
+                    )
+                    .listRowInsets(EdgeInsets())
+                    .padding(.vertical, 4)
+                    .listRowBackground(Color.clear)
+                    if restSelectionBinding.wrappedValue == "custom" {
+                        Stepper("自定义：\(restDurationSeconds) 秒", value: $restDurationSeconds, in: 30...300, step: 5)
+                    }
+                } header: {
+                    sectionHeader("组间休息")
+                } footer: {
+                    sectionFooter("每组记完后自动开始休息倒计时，剩余时间会显示在灵动岛和锁屏上；倒计时结束时提示开始下一组，也可以随时跳过。")
                 }
                 .listRowBackground(Color.uplift.surface1)
 

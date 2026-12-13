@@ -6,6 +6,8 @@
 	<string>UpLift 需要读取你的心率和活动能量，以便在训练时显示实时心率和热量。</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>UpLift 需要将训练记录写入 Apple 健康，以便在活动圆环和健身记录中查看。</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

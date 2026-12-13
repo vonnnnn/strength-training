@@ -67,6 +67,116 @@ final class WorkoutViewModel {
         max(healthKitService.elapsedSeconds, localElapsedSeconds)
     }
 
+    // MARK: - Live Activity (Dynamic Island + Lock Screen)
+
+    let liveActivityService = LiveActivityService()
+    /// Exercise shown in the Live Activity. Follows the Focus screen and
+    /// the most recently logged set.
+    private var liveActivityExercise: Exercise?
+
+    // MARK: - Rest Timer
+
+    /// Rest length between sets, in seconds. Changed in Settings
+    /// (60 / 90 / 120 / custom). Defaults to 90.
+    var restDurationSeconds: Int {
+        get {
+            let saved = UserDefaults.standard.integer(forKey: "restDurationSeconds")
+            return saved > 0 ? saved : 90
+        }
+        set { UserDefaults.standard.set(newValue, forKey: "restDurationSeconds") }
+    }
+
+    /// Rest countdown target; nil when not resting.
+    var restEndsAt: Date?
+    /// Rest length of the current countdown, in seconds.
+    var restTotalSeconds: Int = 90
+    /// Rest countdown reached zero; the Live Activity prompts the next set.
+    var restFinished = false
+    private var restTimer: Timer?
+
+    var isResting: Bool { restEndsAt != nil && !restFinished }
+
+    var restRemainingSeconds: Int {
+        guard let endsAt = restEndsAt else { return 0 }
+        return max(0, Int(endsAt.timeIntervalSinceNow.rounded()))
+    }
+
+    /// Start (or restart) the rest countdown after a logged set.
+    private func startRest() {
+        let duration = restDurationSeconds
+        restTotalSeconds = duration
+        restFinished = false
+        restEndsAt = Date().addingTimeInterval(TimeInterval(duration))
+        restTimer?.invalidate()
+        restTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            if let endsAt = self.restEndsAt, Date() >= endsAt {
+                self.restFinished = true
+                self.restTimer?.invalidate()
+                self.restTimer = nil
+                self.pushLiveActivityUpdate()
+            }
+        }
+        pushLiveActivityUpdate()
+    }
+
+    /// Manually end the rest early (Skip button in FocusView).
+    func skipRest() {
+        endRest()
+        pushLiveActivityUpdate()
+    }
+
+    private func endRest() {
+        restTimer?.invalidate()
+        restTimer = nil
+        restEndsAt = nil
+        restFinished = false
+    }
+
+    // MARK: - Live Activity plumbing
+
+    private func liveActivityState() -> WorkoutLiveActivityAttributes.ContentState? {
+        guard let session = activeSession else { return nil }
+        let exercise = liveActivityExercise ?? exercises(for: session.dayType).first
+        let sets = exercise.flatMap { currentRecord(for: $0)?.setsArray.count } ?? 0
+        let totalSets = session.exerciseRecordsArray.reduce(0) { $0 + $1.setsArray.count }
+        return .init(
+            exerciseName: exercise?.name ?? "训练中",
+            dayLabel: session.dayType.displayName,
+            setsCompleted: sets,
+            sessionSetsCompleted: totalSets,
+            sessionStartDate: session.date,
+            restEndsAt: restEndsAt,
+            restTotalSeconds: restTotalSeconds,
+            restFinished: restFinished
+        )
+    }
+
+    private func pushLiveActivityUpdate() {
+        guard let state = liveActivityState(), let session = activeSession else { return }
+        liveActivityService.sync(sessionId: session.id, state: state)
+    }
+
+    private func startLiveActivity(for session: WorkoutSession) {
+        liveActivityExercise = exercises(for: session.dayType).first
+        guard let state = liveActivityState() else { return }
+        liveActivityService.start(sessionId: session.id, state: state)
+    }
+
+    private func endLiveActivity() {
+        endRest()
+        liveActivityService.end()
+    }
+
+    /// FocusView calls this when the user opens an exercise: the Live
+    /// Activity follows. Switching exercises stops the rest countdown.
+    func setLiveActivityExercise(_ exercise: Exercise) {
+        guard liveActivityExercise?.id != exercise.id else { return }
+        liveActivityExercise = exercise
+        endRest()
+        pushLiveActivityUpdate()
+    }
+
     private func startLocalTimer(from date: Date = Date()) {
         stopLocalTimer()
         localTimerStart = date
@@ -74,6 +184,12 @@ final class WorkoutViewModel {
         localTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             guard let self, let start = self.localTimerStart else { return }
             self.localElapsedSeconds = Date().timeIntervalSince(start)
+            // Elapsed time renders from a date in the widget, so this push
+            // is a no-op unless something else changed; it just keeps the
+            // activity fresh about once a minute.
+            if Int(self.localElapsedSeconds) % 60 == 0 {
+                self.pushLiveActivityUpdate()
+            }
         }
     }
 
@@ -127,6 +243,12 @@ final class WorkoutViewModel {
             // Reopened mid-workout: keep the local clock running from the
             // session's start, even if HealthKit never started.
             startLocalTimer(from: session.date)
+            // Bring the Live Activity back: end anything left over from
+            // the previous launch, then start fresh for this session.
+            liveActivityService.endAllStaleActivities()
+            startLiveActivity(for: session)
+        } else {
+            liveActivityService.endAllStaleActivities()
         }
     }
 
@@ -156,6 +278,7 @@ final class WorkoutViewModel {
             suspendedSession = nil
             startLocalTimer(from: Date().addingTimeInterval(-localElapsedSeconds))
             healthKitService.resumeWorkout()
+            startLiveActivity(for: suspended)
             return
         }
         // Silently discard a suspended session that has no sets
@@ -173,6 +296,7 @@ final class WorkoutViewModel {
         celebratedExerciseIDsThisSession = []
         startLocalTimer(from: session.date)
         startHealthKitWorkout()
+        startLiveActivity(for: session)
     }
 
     /// Move the active session to the background without completing it.
@@ -180,12 +304,14 @@ final class WorkoutViewModel {
         suspendedSession = activeSession
         activeSession = nil
         stopLocalTimer()
+        endLiveActivity()
         healthKitService.pauseWorkout()
     }
 
     /// Discard the suspended session and immediately start a new one.
     /// HealthKit disposal follows the >= 5 min threshold logic.
     func abandonSuspendedAndStart(dayType: DayType) {
+        endLiveActivity()
         if let suspended = suspendedSession {
             modelContext.delete(suspended)
             try? modelContext.save()
@@ -199,6 +325,7 @@ final class WorkoutViewModel {
 
     /// Cancel and delete the suspended session entirely.
     func cancelSuspendedSession() {
+        endLiveActivity()
         if let suspended = suspendedSession {
             modelContext.delete(suspended)
             try? modelContext.save()
@@ -274,12 +401,14 @@ final class WorkoutViewModel {
             celebratedExerciseIDsThisSession = []
             startLocalTimer(from: session.date)
             startHealthKitWorkout()
+            startLiveActivity(for: session)
         }
     }
 
     func finishSession() {
         guard let session = activeSession, !session.isCompleted else { return }
         stopLocalTimer()
+        endLiveActivity()
         session.isCompleted = true
         let capturedSession = session
         // Don't nil activeSession here — keep the workout screen visible as a
@@ -371,6 +500,7 @@ final class WorkoutViewModel {
             session.hiddenExerciseIDs.removeAll { $0 == exercise.id.uuidString }
         }
         _ = findOrCreateRecord(for: exercise)
+        setLiveActivityExercise(exercise)
     }
 
     /// Whether the user removed this exercise from the current training.
@@ -392,6 +522,11 @@ final class WorkoutViewModel {
             modelContext.delete(record)
         }
         try? modelContext.save()
+        if liveActivityExercise?.id == exercise.id {
+            liveActivityExercise = nil
+            endRest()
+            pushLiveActivityUpdate()
+        }
     }
 
     /// Swap one exercise for another in this training: the old one is
@@ -477,6 +612,8 @@ final class WorkoutViewModel {
         try? modelContext.save()
         HapticService.setLogged()
         checkForPR(exercise: exercise, weight: weight, reps: reps)
+        liveActivityExercise = exercise
+        startRest()
     }
 
     func deleteSet(_ set: SetRecord, from exercise: Exercise) {
@@ -490,6 +627,7 @@ final class WorkoutViewModel {
             }
         }
         try? modelContext.save()
+        pushLiveActivityUpdate()
     }
 
     // MARK: - Helpers

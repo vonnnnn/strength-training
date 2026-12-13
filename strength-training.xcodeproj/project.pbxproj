@@ -59,6 +59,8 @@
 		F1575293D208883B22818EF3 /* ParameterPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 165BF58640500A519020F992 /* ParameterPanel.swift */; };
 		F782886371C54BEC655F1D47 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C7938965779BE5D2C32989 /* DashboardView.swift */; };
 		FD8D7B4D50F612D4C3DC32C0 /* ExerciseDashboardRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E90D8161F780FCDA4CBDA8C4 /* ExerciseDashboardRow.swift */; };
+		262D355CE08F4253A799DD5A /* WorkoutLiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 042927747D994FD9A12B67C7 /* WorkoutLiveActivityAttributes.swift */; };
+		E8986B1B80694112A823A58A /* UpLiftLiveActivity.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 59AA16DD889A4160B56E1E49 /* UpLiftLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -76,7 +78,28 @@
 			remoteGlobalIDString = E18CFB5E2F4A312400991D60;
 			remoteInfo = "strength-training";
 		};
+		05C015BD4C4545C192704837 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E18CFB572F4A312400991D60 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 320FB1666A2D47BFA4D8DE0F;
+			remoteInfo = UpLiftLiveActivity;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		49351FF6C1464DB9AA350687 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				E8986B1B80694112A823A58A /* UpLiftLiveActivity.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		0A503B4DC340838FA30BCFC0 /* BackupLoader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BackupLoader.swift; sourceTree = "<group>"; };
@@ -129,6 +152,8 @@
 		FC046B453D9070D004742173 /* ConfigArtifact.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ConfigArtifact.swift; sourceTree = "<group>"; };
 		FC5ED87967CB436716AA1EF1 /* ProgressionTypes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProgressionTypes.swift; sourceTree = "<group>"; };
 		FCD72FE4DBC5F2CB9BEB771B /* strength-training-tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; name = "strength-training-tests.xctest"; path = strength_training_tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		59AA16DD889A4160B56E1E49 /* UpLiftLiveActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = UpLiftLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		042927747D994FD9A12B67C7 /* WorkoutLiveActivityAttributes.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "UpLiftLiveActivity/WorkoutLiveActivityAttributes.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -139,6 +164,13 @@
 			);
 			target = E18CFB5E2F4A312400991D60 /* strength-training */;
 		};
+		C4AD6DC4AA4A4765A875E5A2 /* Exceptions for "UpLiftLiveActivity" folder in "UpLiftLiveActivity" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 320FB1666A2D47BFA4D8DE0F /* UpLiftLiveActivity */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -148,6 +180,14 @@
 				E1FCA4802F8B1BD7006E0E77 /* Exceptions for "strength-training" folder in "strength-training" target */,
 			);
 			path = "strength-training";
+			sourceTree = "<group>";
+		};
+		D248A0F5F93E4F6087D67CCF /* UpLiftLiveActivity */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				C4AD6DC4AA4A4765A875E5A2 /* Exceptions for "UpLiftLiveActivity" folder in "UpLiftLiveActivity" target */,
+			);
+			path = UpLiftLiveActivity;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -181,6 +221,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				A3A7A993E817CEC629FC7D7A /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		30EF01FC53E145838BDC59F3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -351,6 +398,7 @@
 			children = (
 				E15010E32FA7E526009EF2FB /* Shared */,
 				E18CFB612F4A312400991D60 /* strength-training */,
+				D248A0F5F93E4F6087D67CCF /* UpLiftLiveActivity */,
 				E18CFB602F4A312400991D60 /* Products */,
 				DCE6C1DA63A5EBF17D0B879B /* Frameworks */,
 				51C16B157883C4911DC9C13D /* strength-training-tests */,
@@ -363,6 +411,7 @@
 			isa = PBXGroup;
 			children = (
 				E18CFB5F2F4A312400991D60 /* strength-training.app */,
+				59AA16DD889A4160B56E1E49 /* UpLiftLiveActivity.appex */,
 				FCD72FE4DBC5F2CB9BEB771B /* strength-training-tests.xctest */,
 				D831F8CB0728963D5B3EAFD0 /* ProgressionLab.app */,
 				8F65F06B7DAEC56D1511479D /* progression-lab-tests.xctest */,
@@ -433,10 +482,12 @@
 				E18CFB5B2F4A312400991D60 /* Sources */,
 				E18CFB5C2F4A312400991D60 /* Frameworks */,
 				E18CFB5D2F4A312400991D60 /* Resources */,
+				49351FF6C1464DB9AA350687 /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				423250BA354C47B9B8B3306C /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				E18CFB612F4A312400991D60 /* strength-training */,
@@ -445,6 +496,26 @@
 			productName = "strength-training";
 			productReference = E18CFB5F2F4A312400991D60 /* strength-training.app */;
 			productType = "com.apple.product-type.application";
+		};
+		320FB1666A2D47BFA4D8DE0F /* UpLiftLiveActivity */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0A4A4B64686F4E49B934D823 /* Build configuration list for PBXNativeTarget "UpLiftLiveActivity" */;
+			buildPhases = (
+				ECC5A5B88A1E4D15BEFB78E0 /* Sources */,
+				30EF01FC53E145838BDC59F3 /* Frameworks */,
+				8B2410E16FBC4E7A9BB7FFF1 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				D248A0F5F93E4F6087D67CCF /* UpLiftLiveActivity */,
+			);
+			name = UpLiftLiveActivity;
+			productName = UpLiftLiveActivity;
+			productReference = 59AA16DD889A4160B56E1E49 /* UpLiftLiveActivity.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -457,6 +528,9 @@
 				LastUpgradeCheck = 2620;
 				TargetAttributes = {
 					E18CFB5E2F4A312400991D60 = {
+						CreatedOnToolsVersion = 26.2;
+					};
+					320FB1666A2D47BFA4D8DE0F = {
 						CreatedOnToolsVersion = 26.2;
 					};
 				};
@@ -476,6 +550,7 @@
 			projectRoot = "";
 			targets = (
 				E18CFB5E2F4A312400991D60 /* strength-training */,
+				320FB1666A2D47BFA4D8DE0F /* UpLiftLiveActivity */,
 				CF2665086E70C7E1BDE1852D /* strength-training-tests */,
 				4F24BB600FA0AED51F0C2A5B /* ProgressionLab */,
 				63987D9F4690E57A621DFB86 /* progression-lab-tests */,
@@ -509,6 +584,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		E18CFB5D2F4A312400991D60 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8B2410E16FBC4E7A9BB7FFF1 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -583,12 +665,20 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				E15010E82FA7E5AB009EF2FB /* TrainingMode.swift in Sources */,
+				262D355CE08F4253A799DD5A /* WorkoutLiveActivityAttributes.swift in Sources */,
+ 				E15010E82FA7E5AB009EF2FB /* TrainingMode.swift in Sources */,
 				30F2A7026B68E6EF1D57D58D /* ProgressionParameters.swift in Sources */,
 				30C661C6E4E303A2AD8F7D62 /* AlgorithmInput.swift in Sources */,
 				2334F6309DF8766B63363CB5 /* ProgressionTypes.swift in Sources */,
 				06EAF8373D2C66680087860B /* BackupModels.swift in Sources */,
 				37C45FF0E0D33AE49B93AB69 /* ProgressionService.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ECC5A5B88A1E4D15BEFB78E0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -606,6 +696,12 @@
 			name = ProgressionLab;
 			target = 4F24BB600FA0AED51F0C2A5B /* ProgressionLab */;
 			targetProxy = 61A6969CA7DB50FC8E10EA44 /* PBXContainerItemProxy */;
+		};
+		423250BA354C47B9B8B3306C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = UpLiftLiveActivity;
+			target = 320FB1666A2D47BFA4D8DE0F /* UpLiftLiveActivity */;
+			targetProxy = 05C015BD4C4545C192704837 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -928,6 +1024,80 @@
 			};
 			name = Debug;
 		};
+		106FD84908504D768D167575 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 21;
+				DEVELOPMENT_TEAM = WG7BK7C4BG;
+				INFOPLIST_FILE = "UpLiftLiveActivity/Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.danielkuhlwein.strengthtraining.UpLiftLiveActivity;
+				PRODUCT_NAME = UpLiftLiveActivity;
+				SDKROOT = iphoneos;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		604370A00AF848108B07498A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 21;
+				DEVELOPMENT_TEAM = WG7BK7C4BG;
+				INFOPLIST_FILE = "UpLiftLiveActivity/Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.danielkuhlwein.strengthtraining.UpLiftLiveActivity;
+				PRODUCT_NAME = UpLiftLiveActivity;
+				SDKROOT = iphoneos;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -972,6 +1142,15 @@
 			buildConfigurations = (
 				166442A14944D600641D9B1D /* Release */,
 				1CF8A54282EC38FE7AF4F62A /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0A4A4B64686F4E49B934D823 /* Build configuration list for PBXNativeTarget "UpLiftLiveActivity" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				106FD84908504D768D167575 /* Debug */,
+				604370A00AF848108B07498A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

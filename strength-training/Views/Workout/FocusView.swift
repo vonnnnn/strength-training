@@ -106,6 +106,7 @@ struct FocusView: View {
             if focusVM == nil {
                 focusVM = FocusViewModel(prefill: currentPrefill())
             }
+            workoutVM.setLiveActivityExercise(exercise)
         }
         .onChange(of: workoutVM.selectedMode) {
             focusVM?.apply(prefill: currentPrefill())
@@ -193,18 +194,50 @@ struct FocusView: View {
     private func actionBar(_ focusVM: FocusViewModel) -> some View {
         PillBottomBar {
             TimelineView(.periodic(from: .now, by: 1)) { context in
-                HStack(spacing: 6) {
-                    Image(systemName: "clock.fill")
-                        .font(.system(size: 16))
-                        .foregroundStyle(Color.uplift.fgMuted)
-                        .accessibilityHidden(true)
-                    Text(WorkoutFormat.elapsed(context.date.timeIntervalSince(focusVM.restAnchor)))
-                        .font(.uplift.mono(14, weight: .semibold))
-                        .foregroundStyle(Color.uplift.fg)
+                if workoutVM.isResting {
+                    HStack(spacing: 6) {
+                        Image(systemName: "timer")
+                            .font(.system(size: 16))
+                            .foregroundStyle(Color.uplift.customBadge)
+                            .accessibilityHidden(true)
+                        Text("休息 \(WorkoutFormat.elapsed(TimeInterval(workoutVM.restRemainingSeconds)))")
+                            .font(.uplift.mono(14, weight: .semibold))
+                            .foregroundStyle(Color.uplift.fg)
+                        Button("跳过") {
+                            workoutVM.skipRest()
+                        }
+                        .font(.uplift.text(13, weight: .semibold))
+                        .foregroundStyle(Color.uplift.accent)
+                        .buttonStyle(.plain)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("休息倒计时，剩余 \(WorkoutFormat.elapsed(TimeInterval(workoutVM.restRemainingSeconds)))，可跳过")
+                } else if workoutVM.restFinished {
+                    HStack(spacing: 6) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 16))
+                            .foregroundStyle(Color.uplift.ahGreen)
+                            .accessibilityHidden(true)
+                        Text("休息结束，开始下一组")
+                            .font(.uplift.text(14, weight: .semibold))
+                            .foregroundStyle(Color.uplift.fg)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("休息结束，开始下一组")
+                } else {
+                    HStack(spacing: 6) {
+                        Image(systemName: "clock.fill")
+                            .font(.system(size: 16))
+                            .foregroundStyle(Color.uplift.fgMuted)
+                            .accessibilityHidden(true)
+                        Text(WorkoutFormat.elapsed(context.date.timeIntervalSince(focusVM.restAnchor)))
+                            .font(.uplift.mono(14, weight: .semibold))
+                            .foregroundStyle(Color.uplift.fg)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("休息时间")
+                    .accessibilityValue(WorkoutFormat.elapsed(context.date.timeIntervalSince(focusVM.restAnchor)))
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("休息时间")
-                .accessibilityValue(WorkoutFormat.elapsed(context.date.timeIntervalSince(focusVM.restAnchor)))
             }
             .padding(.vertical, 12)
             .padding(.horizontal, 16)

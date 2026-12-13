@@ -133,6 +133,9 @@ final class HealthKitWorkoutService {
         UserDefaults.standard.set(true, forKey: kIsHKSessionActive)
         UserDefaults.standard.set(startDate, forKey: kHKWorkoutStartDate)
 
+        // Pull whatever live statistics are already available right away
+        // instead of waiting for the first 1-second timer tick.
+        updateStatistics()
         startElapsedTimer()
     }
 
@@ -328,16 +331,31 @@ final class HealthKitWorkoutService {
 
     private func startElapsedTimer() {
         stopElapsedTimer()
-        elapsedTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+        // NOTE: startWorkout() is called from an unstructured Task on a
+        // background thread, so Timer.scheduledTimer here would install the
+        // timer on a background thread's RunLoop — which never runs, so the
+        // timer never fires and updateStatistics() is never called (live
+        // heart rate stays nil and calories stay 0). Install the timer on
+        // the main RunLoop explicitly instead; the block then also runs on
+        // the main thread, which is where @Observable state belongs.
+        let timer = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
             guard let self, let start = self.sessionStartDate else { return }
             self.elapsedSeconds = Date().timeIntervalSince(start)
             self.updateStatistics()
         }
+        RunLoop.main.add(timer, forMode: .common)
+        elapsedTimer = timer
     }
 
     private func stopElapsedTimer() {
-        elapsedTimer?.invalidate()
+        guard let timer = elapsedTimer else { return }
         elapsedTimer = nil
+        // The timer lives on the main RunLoop, so invalidate it there.
+        if Thread.isMainThread {
+            timer.invalidate()
+        } else {
+            DispatchQueue.main.async { timer.invalidate() }
+        }
     }
 
     private func updateStatistics() {

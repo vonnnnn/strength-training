@@ -27,6 +27,18 @@ struct LiveHealthKitCard: View {
         service.authorizationStatus == true
     }
 
+    /// HealthKit session is running but no live data has arrived after
+    /// 10 seconds — the Watch may not be worn, or may be recording a
+    /// different workout at the same time. (The card re-renders every
+    /// second from `localElapsed`, so the hint appears once 10s pass.)
+    private var showNoLiveDataHint: Bool {
+        healthKitConnected
+            && service.isSessionActive
+            && elapsed >= 10
+            && service.heartRate == nil
+            && service.activeCalories <= 0
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HealthKitCard(
@@ -36,6 +48,12 @@ struct LiveHealthKitCard: View {
             )
             if !healthKitConnected {
                 Text("Apple 健康未连接，心率和热量不显示；时间按本地计时。可在设置里连接 Apple 健康（重签安装时需在重签工具中勾选 HealthKit 权限）。")
+                    .font(.uplift.text(11, weight: .medium))
+                    .foregroundStyle(Color.uplift.fgMuted)
+                    .padding(.horizontal, 4)
+            }
+            if showNoLiveDataHint {
+                Text("未收到实时心率，请确认手表已佩戴且未同时记录其他体能训练。")
                     .font(.uplift.text(11, weight: .medium))
                     .foregroundStyle(Color.uplift.fgMuted)
                     .padding(.horizontal, 4)

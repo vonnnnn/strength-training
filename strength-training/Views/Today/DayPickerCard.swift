@@ -104,9 +104,9 @@ struct DayPickerCard: View {
 
 #Preview("DayPickerCard") {
     VStack(spacing: 8) {
-        DayPickerCard(dayType: .arms, lastDuration: "47 分钟", isSelected: false, inProgressCount: nil) {}
-        DayPickerCard(dayType: .legs, lastDuration: "52 分钟", isSelected: true, inProgressCount: nil) {}
-        DayPickerCard(dayType: .fullBody, lastDuration: nil, isSelected: false, inProgressCount: 3) {}
+        DayPickerCard(dayType: .chestTriAbs, lastDuration: "47 分钟", isSelected: false, inProgressCount: nil) {}
+        DayPickerCard(dayType: .legAbs, lastDuration: "52 分钟", isSelected: true, inProgressCount: nil) {}
+        DayPickerCard(dayType: .backBiAbs, lastDuration: nil, isSelected: false, inProgressCount: 3) {}
     }
     .padding(20)
     .background(Color.uplift.bgElev)

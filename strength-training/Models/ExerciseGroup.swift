@@ -4,9 +4,11 @@
 //
 //  Exercise library grouping: chest / shoulder / back / legs / abs,
 //  matching the user's chest-shoulder-back-legs training cycle.
-//  Derived from the existing muscleGroup string — no new DayType
-//  rawValue is added, so stored sessions, backups and existing data
-//  are untouched.
+//  Derived from the existing muscleGroup string. The 4-day split
+//  (DayType.chestTriAbs / backBiAbs / shoulderAbs / legAbs) filters
+//  session exercises by these categories; legacy DayType rawValues
+//  (Arms / Legs / Full Body) are unchanged, so stored sessions,
+//  backups and existing data are untouched.
 //
 //  Mapping (corrected per user feedback):
 //    胸 + 三头  → 胸

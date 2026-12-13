@@ -343,13 +343,22 @@ final class WorkoutViewModel {
     // MARK: - Exercises
 
     func exercises(for dayType: DayType) -> [Exercise] {
-        // Fetch all exercises then filter in Swift — avoids #Predicate enum comparison issues
+        // Fetch all exercises then filter in Swift — avoids #Predicate enum comparison issues.
+        // New splits filter by muscle-group category (chest/back/shoulder/
+        // legs + abs), so a chest day never borrows back-day exercises and
+        // progression targets come from the same split's history.
+        // Legacy day types keep the old stored-dayType filter so old
+        // sessions still show exactly what they trained.
         let descriptor = FetchDescriptor<Exercise>(
             sortBy: [SortDescriptor(\Exercise.sortOrder)]
         )
         let all = (try? modelContext.fetch(descriptor)) ?? []
-        if dayType == .fullBody { return all }
-        return all.filter { $0.dayType == dayType }
+        if dayType.isLegacy {
+            if dayType == .fullBody { return all }
+            return all.filter { $0.dayType == dayType }
+        }
+        let categories = dayType.includedCategories
+        return all.filter { categories.contains($0.muscleCategory) }
     }
 
     /// Eagerly create this exercise's record in the current session so it

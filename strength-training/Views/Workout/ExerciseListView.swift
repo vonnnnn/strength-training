@@ -22,38 +22,66 @@ struct ExerciseListView: View {
     @State private var pendingCreateNew = false
 
     private var dayType: DayType {
-        workoutVM.activeSession?.dayType ?? .arms
+        workoutVM.activeSession?.dayType ?? .chestTriAbs
     }
 
-    /// Session list = the day type's library exercises + any cross-day
-    /// exercises pulled in via the picker (their records exist eagerly).
-    private func exercises(in section: DayType) -> [Exercise] {
-        let base = allExercises.filter { $0.dayType == section }
-        let extraIDs = Set(
-            (workoutVM.activeSession?.exerciseRecordsArray ?? [])
-                .compactMap { $0.exercise }
-                .filter { $0.dayType == section }
-                .map(\.id)
-        )
-        // base already covers own-day exercises; extras matter only when the
-        // section is NOT the session's day type (cross-day additions)
-        if section == dayType || dayType == .fullBody {
-            return base
+    /// Exercises the session already has records for (pulled in via the
+    /// picker). They appear even when their category is outside this split.
+    private var sessionExercises: [Exercise] {
+        (workoutVM.activeSession?.exerciseRecordsArray ?? [])
+            .compactMap { $0.exercise }
+    }
+
+    /// Session list = the split's categories (chest/back/shoulder/legs +
+    /// abs), grouped by category, plus any cross-split exercises pulled in
+    /// via the picker (their records exist eagerly).
+    /// Legacy sessions (上肢 / 下肢 / 全身) keep the old DayType grouping
+    /// so old training history still shows exactly what it trained.
+    private var sections: [(title: String, ink: Color, exercises: [Exercise])] {
+        if dayType.isLegacy {
+            return legacySections
         }
-        return base.filter { extraIDs.contains($0.id) }
+        var result: [(title: String, ink: Color, exercises: [Exercise])] = []
+        for category in dayType.includedCategories {
+            let list = allExercises.filter { $0.muscleCategory == category }
+            if !list.isEmpty {
+                result.append((category.displayName, dayType.upliftInk, list))
+            }
+        }
+        // Cross-split additions: exercises whose category is outside this split.
+        let extraCategories = MuscleGroupCategory.allCases.filter {
+            !dayType.includedCategories.contains($0)
+        }
+        for category in extraCategories {
+            let list = sessionExercises.filter { $0.muscleCategory == category }
+            if !list.isEmpty {
+                result.append((category.displayName, DayType.split(for: category).upliftInk, list))
+            }
+        }
+        return result
     }
 
-    /// Ordered sections: own day type (or Arms+Legs for Full Body), plus a
-    /// cross-day section when the picker pulled exercises in.
-    private var sections: [(dayType: DayType, exercises: [Exercise])] {
+    /// Old grouping by stored Exercise.dayType, for legacy sessions only.
+    private var legacySections: [(title: String, ink: Color, exercises: [Exercise])] {
+        func exercises(in section: DayType) -> [Exercise] {
+            let base = allExercises.filter { $0.dayType == section }
+            let extraIDs = Set(sessionExercises.filter { $0.dayType == section }.map(\.id))
+            if section == dayType || dayType == .fullBody {
+                return base
+            }
+            return base.filter { extraIDs.contains($0.id) }
+        }
         if dayType == .fullBody {
-            return [(.arms, exercises(in: .arms)), (.legs, exercises(in: .legs))]
+            return [(.arms.displayName, DayType.arms.upliftInk, exercises(in: .arms)),
+                    (.legs.displayName, DayType.legs.upliftInk, exercises(in: .legs))]
         }
         let other: DayType = dayType == .arms ? .legs : .arms
         let crossDay = exercises(in: other)
-        var result: [(DayType, [Exercise])] = [(dayType, exercises(in: dayType))]
+        var result: [(title: String, ink: Color, exercises: [Exercise])] = [
+            (dayType.displayName, dayType.upliftInk, exercises(in: dayType))
+        ]
         if !crossDay.isEmpty {
-            result.append((other, crossDay))
+            result.append((other.displayName, other.upliftInk, crossDay))
         }
         return result
     }
@@ -133,7 +161,7 @@ struct ExerciseListView: View {
                 )
             }
             .sheet(isPresented: $showAddExerciseSheet) {
-                AddExerciseView(preselectedDayType: dayType == .fullBody ? .arms : dayType)
+                AddExerciseView(preselectedDayType: dayType.legacyFallbackSplit)
             }
         }
     }
@@ -199,11 +227,11 @@ struct ExerciseListView: View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(sections.enumerated()), id: \.offset) { _, section in
                 if sections.count > 1 {
-                    Text("\(section.dayType.displayName)动作")
+                    Text("\(section.title)动作")
                         .textCase(.uppercase)
                         .font(.uplift.text(11, weight: .semibold))
                         .tracking(0.4)
-                        .foregroundStyle(section.dayType.upliftInk)
+                        .foregroundStyle(section.ink)
                         .padding(.top, 8)
                 }
                 ForEach(Array(section.exercises.enumerated()), id: \.element.id) { index, exercise in

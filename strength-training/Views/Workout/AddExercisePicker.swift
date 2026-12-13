@@ -2,9 +2,9 @@
 //  AddExercisePicker.swift
 //  strength-training
 //
-//  Sheet for pulling an exercise from the OTHER day type into this session
-//  (Arms day → Legs exercises and vice versa), plus a "新建动作" escape
-//  hatch. Full Body days bypass this picker entirely (everything's already
+//  Sheet for pulling an exercise from OUTSIDE this split into the session
+//  (e.g. a back exercise into a chest day), plus a "新建动作" escape hatch.
+//  Legacy Full Body days bypass this picker entirely (everything's already
 //  in the list) — the caller opens AddExerciseView directly.
 //
 
@@ -23,13 +23,21 @@ struct AddExercisePicker: View {
 
     @Query(sort: \Exercise.sortOrder) private var allExercises: [Exercise]
 
-    private var otherDayType: DayType {
-        currentDayType == .arms ? .legs : .arms
+    /// Categories trained on this split; the picker offers the rest.
+    /// Legacy sessions fall back to the old Arms/Legs split.
+    private var otherCategories: [MuscleGroupCategory] {
+        if currentDayType.isLegacy {
+            let other: DayType = currentDayType == .arms ? .legs : .arms
+            return other.includedCategories
+        }
+        return MuscleGroupCategory.allCases.filter {
+            !currentDayType.includedCategories.contains($0)
+        }
     }
 
     private var candidates: [Exercise] {
         allExercises.filter { exercise in
-            exercise.dayType == otherDayType
+            otherCategories.contains(exercise.muscleCategory)
                 && !excludedIDs.contains(exercise.id)
                 && (searchText.isEmpty
                     || exercise.name.localizedCaseInsensitiveContains(searchText))
@@ -51,7 +59,7 @@ struct AddExercisePicker: View {
                 .foregroundStyle(Color.uplift.fg)
                 .padding(.horizontal, 20)
 
-            SearchField(placeholder: "搜索\(otherDayType.displayName)动作", text: $searchText)
+            SearchField(placeholder: "搜索其他动作", text: $searchText)
                 .padding(.horizontal, 20)
                 .padding(.top, 12)
 
@@ -80,7 +88,7 @@ struct AddExercisePicker: View {
                             onPick(exercise)
                         } label: {
                             HStack(spacing: 10) {
-                                DayChip(dayType: exercise.dayType, size: .sm)
+                                DayChip(dayType: DayType.split(for: exercise.muscleCategory), size: .sm)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(exercise.name)
                                         .font(.uplift.text(15, weight: .semibold))
@@ -111,7 +119,7 @@ struct AddExercisePicker: View {
                     }
                     if candidates.isEmpty {
                         Text(searchText.isEmpty
-                             ? "所有\(otherDayType.displayName)动作都已加入本次训练"
+                             ? "所有其他动作都已加入本次训练"
                              : "没有匹配结果")
                             .font(.uplift.text(13, weight: .medium))
                             .foregroundStyle(Color.uplift.fgDim)
@@ -128,7 +136,7 @@ struct AddExercisePicker: View {
 }
 
 #Preview("AddExercisePicker") {
-    AddExercisePicker(currentDayType: .legs, excludedIDs: [], onPick: { _ in }, onCreateNew: {})
+    AddExercisePicker(currentDayType: .chestTriAbs, excludedIDs: [], onPick: { _ in }, onCreateNew: {})
         .modelContainer(previewContainer)
         .preferredColorScheme(.dark)
 }

@@ -373,8 +373,8 @@ final class ProgressDashboardViewModel {
 
     func exercisesGroupedByDayType() -> [(DayType, [Exercise])] {
         let all = allExercises()
-        return [DayType.arms, DayType.legs].compactMap { dayType in
-            let exercises = all.filter { $0.dayType == dayType }
+        return DayType.selectableCases.compactMap { dayType in
+            let exercises = all.filter { dayType.includedCategories.contains($0.muscleCategory) }
             return exercises.isEmpty ? nil : (dayType, exercises)
         }
     }

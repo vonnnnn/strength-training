@@ -155,8 +155,11 @@ private struct ProgressDashboardContent: View {
 
     private var liftProgressionSection: some View {
         let rows = viewModel.liftProgression()
-        let grouped = [DayType.arms, DayType.legs].compactMap { dayType -> (DayType, [ProgressDashboardViewModel.LiftProgress])? in
-            let matching = rows.filter { $0.exercise.dayType == dayType }
+        // Group by the 4 splits via muscle category, so a chest-day lift is
+        // never shown under the back split. Legacy exercises (stored dayType
+        // Arms/Legs) are classified by their muscle group too.
+        let grouped = DayType.selectableCases.compactMap { dayType -> (DayType, [ProgressDashboardViewModel.LiftProgress])? in
+            let matching = rows.filter { dayType.includedCategories.contains($0.exercise.muscleCategory) }
             return matching.isEmpty ? nil : (dayType, matching)
         }
         return VStack(alignment: .leading, spacing: 8) {

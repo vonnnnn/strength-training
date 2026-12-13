@@ -112,19 +112,25 @@ struct FocusView: View {
         }
     }
 
+    /// The training day this exercise belongs to in the current session.
+    /// Falls back to the exercise's own stored day type (legacy sessions).
+    private var sessionDayType: DayType {
+        workoutVM.activeSession?.dayType ?? exercise.dayType
+    }
+
     // MARK: - Sections
 
     private var titleSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
                 Capsule()
-                    .fill(exercise.dayType.upliftInk)
+                    .fill(sessionDayType.upliftInk)
                     .frame(width: 4, height: 16)
-                Text("\(exercise.dayType.displayName)日")
+                Text("\(sessionDayType.displayName)日")
                     .textCase(.uppercase)
                     .font(.uplift.text(11, weight: .semibold))
                     .tracking(0.4)
-                    .foregroundStyle(exercise.dayType.upliftInk)
+                    .foregroundStyle(sessionDayType.upliftInk)
             }
             Text(exercise.name)
                 .font(.uplift.display(30, weight: .bold))

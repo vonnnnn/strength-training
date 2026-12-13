@@ -82,6 +82,10 @@ extension DayType {
         case .arms: .uplift.armsInk
         case .legs: .uplift.legsInk
         case .fullBody: .uplift.fullInk
+        case .chestTriAbs: .uplift.armsInk
+        case .backBiAbs: .uplift.legsInk
+        case .shoulderAbs: .orange
+        case .legAbs: .green
         }
     }
 
@@ -91,6 +95,10 @@ extension DayType {
         case .arms: .uplift.armsWash
         case .legs: .uplift.legsWash
         case .fullBody: .uplift.fullWash
+        case .chestTriAbs: .uplift.armsWash
+        case .backBiAbs: .uplift.legsWash
+        case .shoulderAbs: .orange.opacity(0.14)
+        case .legAbs: .green.opacity(0.14)
         }
     }
 }

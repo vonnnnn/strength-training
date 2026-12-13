@@ -149,7 +149,7 @@ struct TodayView: View {
 
     private var dayPicker: some View {
         VStack(spacing: 8) {
-            ForEach(DayType.allCases) { dayType in
+            ForEach(DayType.selectableCases) { dayType in
                 DayPickerCard(
                     dayType: dayType,
                     lastDuration: todayVM.lastDurations[dayType],

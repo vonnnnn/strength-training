@@ -12,10 +12,10 @@ struct AddExerciseView: View {
     // Fetch all exercises to compute sort order — avoids #Predicate enum issues
     @Query(sort: \Exercise.sortOrder, order: .reverse) private var allExercises: [Exercise]
 
-    var preselectedDayType: DayType = .arms
+    var preselectedDayType: DayType = .chestTriAbs
 
     @State private var name = ""
-    @State private var dayType: DayType = .arms
+    @State private var dayType: DayType = .chestTriAbs
     @State private var muscleGroup = ""
 
     private var trimmedName: String {
@@ -57,17 +57,44 @@ struct AddExerciseView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
-                    formLabel("训练日类型")
-                    UpliftSegmentedControl(
-                        segments: [
-                            UpliftSegment(id: DayType.arms.rawValue, label: DayType.arms.displayName, ink: .uplift.armsInk),
-                            UpliftSegment(id: DayType.legs.rawValue, label: DayType.legs.displayName, ink: .uplift.legsInk),
-                        ],
-                        selection: Binding(
-                            get: { dayType.rawValue },
-                            set: { dayType = DayType(rawValue: $0) ?? .arms }
-                        )
-                    )
+                    formLabel("训练日")
+                    VStack(spacing: 4) {
+                        ForEach(DayType.selectableCases) { split in
+                            Button {
+                                dayType = split
+                            } label: {
+                                HStack(spacing: 10) {
+                                    DayChip(dayType: split, size: .sm)
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(split.displayName)
+                                            .font(.uplift.text(15, weight: .semibold))
+                                            .foregroundStyle(Color.uplift.fg)
+                                        Text(split.subtitle)
+                                            .font(.uplift.text(12, weight: .medium))
+                                            .foregroundStyle(Color.uplift.fgMuted)
+                                    }
+                                    Spacer()
+                                    if dayType == split {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .font(.system(size: 20))
+                                            .foregroundStyle(Color.uplift.accent)
+                                    } else {
+                                        Circle()
+                                            .strokeBorder(Color.uplift.fgFaint, lineWidth: 1.5)
+                                            .frame(width: 20, height: 20)
+                                    }
+                                }
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .background {
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .fill(dayType == split ? Color.uplift.surface3 : Color.clear)
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
                 }
 
                 field(label: "肌群", optional: true) {
@@ -77,7 +104,7 @@ struct AddExerciseView: View {
                         .autocorrectionDisabled()
                 }
 
-                Text("新建动作会出现在对应训练日类型的列表底部。")
+                Text("新建动作会出现在对应训练日的列表里。")
                     .font(.uplift.text(12, weight: .medium))
                     .foregroundStyle(Color.uplift.fgDim)
                     .padding(.horizontal, 4)
@@ -90,7 +117,8 @@ struct AddExerciseView: View {
         .presentationDetents([.medium])
         .presentationDragIndicator(.hidden)
         .onAppear {
-            dayType = preselectedDayType == .fullBody ? .arms : preselectedDayType
+            // Legacy pre-selections map to the closest new split.
+            dayType = preselectedDayType.legacyFallbackSplit
         }
     }
 
@@ -121,15 +149,28 @@ struct AddExerciseView: View {
     }
 
     private func addExercise() {
-        // Compute max sortOrder for this dayType in Swift (avoids #Predicate enum issue)
-        let maxOrder = allExercises
-            .filter { $0.dayType == dayType }
-            .first?.sortOrder ?? -1
+        // Compute max sortOrder across all exercises in Swift (avoids
+        // #Predicate enum issue). New exercises go to the bottom of the list.
+        let maxOrder = allExercises.first?.sortOrder ?? -1
+
+        // An empty muscle group would fall back to the shoulder category and
+        // the exercise could miss its own split, so default it from the split.
+        let trimmedMuscle = muscleGroup.trimmingCharacters(in: .whitespaces)
+        let resolvedMuscle: String = {
+            guard trimmedMuscle.isEmpty else { return trimmedMuscle }
+            switch dayType {
+            case .chestTriAbs: return "胸"
+            case .backBiAbs: return "背"
+            case .shoulderAbs: return "肩"
+            case .legAbs: return "股四头"
+            case .arms, .legs, .fullBody: return "肩"
+            }
+        }()
 
         let exercise = Exercise(
             name: trimmedName,
             dayType: dayType,
-            muscleGroup: muscleGroup.trimmingCharacters(in: .whitespaces),
+            muscleGroup: resolvedMuscle,
             sortOrder: maxOrder + 1,
             isCustom: true
         )

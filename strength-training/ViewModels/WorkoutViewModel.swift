@@ -364,8 +364,43 @@ final class WorkoutViewModel {
     /// Eagerly create this exercise's record in the current session so it
     /// appears in the exercise list before any set is logged (used by the
     /// add-exercise picker for cross-day-type additions).
+    /// Picking an exercise also unhides it, so a removed exercise can be
+    /// brought back into this training.
     func addExerciseToSession(_ exercise: Exercise) {
+        if let session = activeSession {
+            session.hiddenExerciseIDs.removeAll { $0 == exercise.id.uuidString }
+        }
         _ = findOrCreateRecord(for: exercise)
+    }
+
+    /// Whether the user removed this exercise from the current training.
+    func isExerciseHiddenInSession(_ exercise: Exercise) -> Bool {
+        guard let session = activeSession else { return false }
+        return session.hiddenExerciseIDs.contains(exercise.id.uuidString)
+    }
+
+    /// Remove an exercise from THIS training only: hide it from the
+    /// training list and drop this session's records for it (their sets
+    /// cascade away). The library, history and other split days are
+    /// untouched. Use replaceExerciseInSession to swap it for another.
+    func removeExerciseFromSession(_ exercise: Exercise) {
+        guard let session = activeSession else { return }
+        if !session.hiddenExerciseIDs.contains(exercise.id.uuidString) {
+            session.hiddenExerciseIDs.append(exercise.id.uuidString)
+        }
+        for record in session.exerciseRecordsArray where record.exercise?.id == exercise.id {
+            modelContext.delete(record)
+        }
+        try? modelContext.save()
+    }
+
+    /// Swap one exercise for another in this training: the old one is
+    /// removed (see removeExerciseFromSession) and the replacement is
+    /// unhidden and pulled into the session.
+    func replaceExerciseInSession(_ old: Exercise, with new: Exercise) {
+        guard old.id != new.id else { return }
+        removeExerciseFromSession(old)
+        addExerciseToSession(new)
     }
 
     /// The set holding the all-time best e1RM for this exercise across

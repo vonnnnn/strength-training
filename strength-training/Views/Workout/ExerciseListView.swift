@@ -20,6 +20,9 @@ struct ExerciseListView: View {
     @State private var showAddPicker = false
     @State private var showAddExerciseSheet = false
     @State private var pendingCreateNew = false
+    /// Exercise being swapped for another one (long-press menu).
+    @State private var replacingExercise: Exercise?
+    @State private var showHiddenSheet = false
 
     private var dayType: DayType {
         workoutVM.activeSession?.dayType ?? .chestTriAbs
@@ -37,7 +40,16 @@ struct ExerciseListView: View {
     /// via the picker (their records exist eagerly).
     /// Legacy sessions (上肢 / 下肢 / 全身) keep the old DayType grouping
     /// so old training history still shows exactly what it trained.
+    /// Session list, minus the exercises the user removed from this
+    /// training (see WorkoutViewModel.removeExerciseFromSession).
     private var sections: [(title: String, ink: Color, exercises: [Exercise])] {
+        unfilteredSections.compactMap { section in
+            let kept = section.exercises.filter { !workoutVM.isExerciseHiddenInSession($0) }
+            return kept.isEmpty ? nil : (section.title, section.ink, kept)
+        }
+    }
+
+    private var unfilteredSections: [(title: String, ink: Color, exercises: [Exercise])] {
         if dayType.isLegacy {
             return legacySections
         }
@@ -111,6 +123,7 @@ struct ExerciseListView: View {
                         modeToggle
                         exerciseListSection
                         addExerciseRow
+                        editHintRow
                     }
                     .padding(.bottom, 110)   // pill bar clearance
                 }
@@ -162,6 +175,14 @@ struct ExerciseListView: View {
             }
             .sheet(isPresented: $showAddExerciseSheet) {
                 AddExerciseView(preselectedDayType: dayType.legacyFallbackSplit)
+            }
+            .sheet(item: $replacingExercise) { old in
+                ReplaceExercisePicker(oldExercise: old) { new in
+                    workoutVM.replaceExerciseInSession(old, with: new)
+                }
+            }
+            .sheet(isPresented: $showHiddenSheet) {
+                hiddenRestoreSheet
             }
         }
     }
@@ -253,6 +274,19 @@ struct ExerciseListView: View {
                             state: rowState(for: exercise, number: index + 1)
                         )
                     }
+                    .contextMenu {
+                        Button {
+                            replacingExercise = exercise
+                        } label: {
+                            Label("替换动作", systemImage: "arrow.left.arrow.right")
+                        }
+                        Button(role: .destructive) {
+                            workoutVM.removeExerciseFromSession(exercise)
+                            if activeExerciseID == exercise.id { activeExerciseID = nil }
+                        } label: {
+                            Label("从本次训练移除", systemImage: "trash")
+                        }
+                    }
                     .buttonStyle(.plain)
                 }
             }
@@ -286,6 +320,107 @@ struct ExerciseListView: View {
         .buttonStyle(.plain)
         .padding(.horizontal, 20)
         .padding(.top, 8)
+    }
+
+    /// Discoverability for the long-press menu, plus a way back for
+    /// exercises removed from this training.
+    private var editHintRow: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("长按某个动作可以替换它，或从本次训练移除。")
+                .font(.uplift.text(12, weight: .medium))
+                .foregroundStyle(Color.uplift.fgDim)
+            if !hiddenExercises.isEmpty {
+                Button {
+                    showHiddenSheet = true
+                } label: {
+                    Text("已移除 \(hiddenExercises.count) 个动作，点按恢复")
+                        .font(.uplift.text(13, weight: .semibold))
+                        .foregroundStyle(Color.uplift.accent)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 10)
+    }
+
+    private var hiddenExercises: [Exercise] {
+        allExercises.filter { workoutVM.isExerciseHiddenInSession($0) }
+    }
+
+    /// Sheet listing the exercises removed from this training; tapping one
+    /// puts it back (addExerciseToSession unhides it).
+    private var hiddenRestoreSheet: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Capsule()
+                .fill(Color.uplift.fgFaint)
+                .frame(width: 36, height: 5)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 8)
+                .padding(.bottom, 14)
+
+            Text("已移除的动作")
+                .font(.uplift.display(20, weight: .bold))
+                .kerning(-0.4)
+                .foregroundStyle(Color.uplift.fg)
+                .padding(.horizontal, 20)
+
+            Text("点按一个动作把它恢复到本次训练。")
+                .font(.uplift.text(13, weight: .medium))
+                .foregroundStyle(Color.uplift.fgMuted)
+                .padding(.horizontal, 20)
+                .padding(.top, 6)
+
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(hiddenExercises) { exercise in
+                        Button {
+                            workoutVM.addExerciseToSession(exercise)
+                        } label: {
+                            HStack(spacing: 10) {
+                                DayChip(dayType: DayType.split(for: exercise.muscleCategory), size: .sm)
+                                Text(exercise.name)
+                                    .font(.uplift.text(15, weight: .semibold))
+                                    .foregroundStyle(Color.uplift.fg)
+                                Spacer()
+                                Image(systemName: "plus.circle")
+                                    .font(.system(size: 18))
+                                    .foregroundStyle(Color.uplift.accent)
+                                    .accessibilityHidden(true)
+                            }
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 10)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if hiddenExercises.isEmpty {
+                        Text("没有已移除的动作")
+                            .font(.uplift.text(13, weight: .medium))
+                            .foregroundStyle(Color.uplift.fgDim)
+                            .padding(20)
+                    }
+                }
+                .padding(.top, 4)
+            }
+
+            Button {
+                showHiddenSheet = false
+            } label: {
+                Text("完成")
+                    .font(.uplift.text(15, weight: .semibold))
+                    .foregroundStyle(Color.uplift.onAccent)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(Color.uplift.accent, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+        }
+        .background(Color.uplift.bgElev)
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.hidden)
     }
 
     private var finishBar: some View {

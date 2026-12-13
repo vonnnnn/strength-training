@@ -21,6 +21,13 @@ final class WorkoutSession {
     @Relationship(deleteRule: .cascade, inverse: \ExerciseRecord.session)
     var exerciseRecords: [ExerciseRecord]?
 
+    /// Exercises the user removed from THIS training only (uuidStrings).
+    /// The training page lists the split's library exercises, so removal
+    /// has to be stored on the session — it never touches the library,
+    /// history, or other split days. A removed exercise can be brought
+    /// back by picking it again (add / replace unhides it).
+    var hiddenExerciseIDs: [String] = []
+
     var exerciseRecordsArray: [ExerciseRecord] { exerciseRecords ?? [] }
 
     init(dayType: DayType, date: Date = .now) {

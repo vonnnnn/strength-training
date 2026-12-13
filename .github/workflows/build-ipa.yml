@@ -1,7 +1,9 @@
 name: Build UpLift IPA
 
+
 on:
   workflow_dispatch:
+
 
 jobs:
   build:
@@ -16,7 +18,7 @@ jobs:
           ls /Applications | grep -i xcode || true
       - name: Show Watch build settings
         run: |
-          xcodebuild -project strength-training.xcodeproj -scheme strength-training -configuration Release -destination 'generic/platform=iOS' -target UpLiftWatch -showBuildSettings | grep -E 'BUILT_PRODUCTS_DIR|TARGET_BUILD_DIR|UNINSTALLED_PRODUCTS_DIR|CONFIGURATION_BUILD_DIR|DEPLOYMENT_LOCATION|DSTROOT|INSTALL_PATH|EFFECTIVE_PLATFORM_NAME|ARCHS|SKIP_INSTALL'
+          xcodebuild -project strength-training.xcodeproj -configuration Release -destination 'generic/platform=iOS' -target UpLiftWatch -showBuildSettings | grep -E 'BUILT_PRODUCTS_DIR|TARGET_BUILD_DIR|UNINSTALLED_PRODUCTS_DIR|CONFIGURATION_BUILD_DIR|DEPLOYMENT_LOCATION|DSTROOT|INSTALL_PATH|EFFECTIVE_PLATFORM_NAME|ARCHS|SKIP_INSTALL'
       - name: Build unsigned archive
         run: |
           xcodebuild -project strength-training.xcodeproj -scheme strength-training -configuration Release -destination 'generic/platform=iOS' -archivePath build/UpLift.xcarchive archive CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGN_ENTITLEMENTS=""

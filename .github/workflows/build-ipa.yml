@@ -1,0 +1,34 @@
+name: Build UpLift IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Show Xcode version
+        run: |
+          xcodebuild -version
+          xcode-select -p
+          ls /Applications | grep -i xcode || true
+      - name: Build unsigned archive
+        run: |
+          xcodebuild -project strength-training.xcodeproj -scheme strength-training -configuration Release -destination 'generic/platform=iOS' -archivePath build/UpLift.xcarchive archive CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGN_ENTITLEMENTS=""
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH=$(find build/UpLift.xcarchive/Products/Applications -maxdepth 1 -name "*.app" | head -n 1)
+          echo "App: $APP_PATH"
+          ls -lh "$APP_PATH"
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r UpLift-unsigned.ipa Payload
+          ls -lh UpLift-unsigned.ipa
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: UpLift-unsigned-ipa
+          path: UpLift-unsigned.ipa
+          if-no-files-found: error

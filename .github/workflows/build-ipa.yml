@@ -1,9 +1,7 @@
 name: Build UpLift IPA
 
-
 on:
   workflow_dispatch:
-
 
 jobs:
   build:

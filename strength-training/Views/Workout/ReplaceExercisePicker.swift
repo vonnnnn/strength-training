@@ -112,7 +112,7 @@ struct ReplaceExercisePicker: View {
 }
 
 #Preview("ReplaceExercisePicker") {
-    ReplaceExercisePicker(oldExercise: Exercise(name: "杠铃卧推", muscleGroup: "胸", dayType: .chestTriAbs)) { _ in }
+    ReplaceExercisePicker(oldExercise: Exercise(name: "杠铃卧推", dayType: .chestTriAbs, muscleGroup: "胸")) { _ in }
         .modelContainer(previewContainer)
         .preferredColorScheme(.dark)
 }

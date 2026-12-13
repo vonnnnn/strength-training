@@ -55,10 +55,19 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
     /// Transient feedback under the log button ("已记录第 3 组",
     /// "手机未连接" ...). Cleared on the next state update.
     @Published var logStatus: String?
+    /// Background workout session: keeps the app alive with the wrist
+    /// down so the rest timer and buzz still fire. Lives as long as
+    /// this manager does.
+    let backgroundWorkout = WatchBackgroundWorkout()
+    /// True when a workout is running but the watch background session
+    /// could not start — rest reminders then rely on the notification
+    /// fallback, and the UI says so.
+    @Published private(set) var backgroundSessionFailed = false
 
     // MARK: - Private
 
     private var tickTimer: Timer?
+    private var cancellables = Set<AnyCancellable>()
     /// Rest countdown target, set when a rest starts; nil when not resting.
     private var restEndsAt: Date?
     /// Elapsed-clock anchor: elapsed seconds the phone reported, and when.
@@ -82,6 +91,23 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
             self.now = Date()
             self.checkRestEnd()
         }
+        // Mirror the background session's health into published flags.
+        backgroundWorkout.$startFailed
+            .sink { [weak self] failed in
+                Task { @MainActor in self?.backgroundSessionFailed = failed }
+            }
+            .store(in: &cancellables)
+        backgroundWorkout.$isActive
+            .sink { [weak self] active in
+                // Session came up after a rest was already scheduled:
+                // the in-app timer now covers it, drop the fallback
+                // notification so the wrist does not buzz twice.
+                Task { @MainActor in
+                    guard let self, active else { return }
+                    self.backgroundWorkout.cancelRestEndReminder()
+                }
+            }
+            .store(in: &cancellables)
     }
 
     // MARK: - Derived values for the UI
@@ -201,9 +227,19 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
         }
 
         let exerciseChanged = next.exerciseId != state.exerciseId
+        let wasActive = state.workoutActive
         state = next
         elapsedBase = (seconds: next.elapsedSeconds, at: Date())
         logStatus = nil
+
+        // Keep the watch alive in the background for the whole workout so
+        // rest reminders fire with the wrist down. Starting is safe to
+        // repeat: a re-push of the same active workout does nothing.
+        if next.workoutActive, !wasActive {
+            backgroundWorkout.start()
+        } else if !next.workoutActive, wasActive {
+            backgroundWorkout.end()
+        }
 
         if next.workoutActive {
             // New exercise (or a fresh log): prefill the steppers from
@@ -222,10 +258,19 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
                 if restEndsAt == nil || next.restRemaining > localRemaining + 1 {
                     restEndsAt = Date().addingTimeInterval(TimeInterval(next.restRemaining))
                     restEndAnnounced = false
+                    // Fallback buzz if the background session is not up
+                    // yet: schedule a notification at rest end so the
+                    // wrist still buzzes with the app suspended. It is
+                    // cancelled automatically when the session starts or
+                    // the in-app timer fires.
+                    if let endsAt = restEndsAt {
+                        backgroundWorkout.scheduleRestEndReminder(at: endsAt)
+                    }
                 }
             } else {
                 restEndsAt = nil
                 restEndAnnounced = false
+                backgroundWorkout.cancelRestEndReminder()
             }
             // The phone says the rest already ended: buzz once.
             if next.restFinished, !restEndAnnounced {
@@ -249,6 +294,9 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
     private func announceRestEnd() {
         restEndAnnounced = true
         state.restFinished = true
+        // The in-app buzz fired: drop the fallback notification so the
+        // wrist does not buzz twice for the same rest.
+        backgroundWorkout.cancelRestEndReminder()
         WKInterfaceDevice.current().play(.notification)
     }
 

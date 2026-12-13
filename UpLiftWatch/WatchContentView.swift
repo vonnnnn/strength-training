@@ -50,6 +50,11 @@ struct WatchContentView: View {
             VStack(alignment: .leading, spacing: 10) {
                 header
                 restBanner
+                if session.backgroundSessionFailed {
+                    Text("后台提醒未开启：手表后台训练没能启动，手腕放下时休息提醒可能延迟。请确认重签时已勾选 HealthKit 权限。")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
                 exerciseSection
                 stepperSection
                 logButton

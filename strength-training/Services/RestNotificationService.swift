@@ -14,10 +14,15 @@
 //  (If the iPhone is unlocked and in use, iOS shows the alert on the
 //  phone instead of the watch; that is system behaviour.)
 //
-//  Exactly one rest notification exists at a time: scheduling a new
-//  rest replaces the old one, and skipping the rest, switching
-//  exercise, or ending / suspending / cancelling the workout cancels
-//  it, so it can never fire for a rest that is already over.
+//  One rest buzz was too weak (Build #23 feedback: the watch tapped
+//  once, unlike the Watch timer's repeated buzzing). iOS notifications
+//  cannot customise haptic length or rhythm, so rest end now fires a
+//  burst of 10 notifications about 1.8 seconds apart (~16 seconds
+//  total), each mirroring to the wrist. Logging the next set, skipping
+//  the rest, switching exercise, or ending / suspending / cancelling
+//  the workout cancels the whole burst — pending and delivered — so
+//  it stops the moment the user acts and never fires for a rest that
+//  is already over. Settings can turn the burst off (single buzz).
 //
 //  Permission is requested when a workout starts (see
 //  WorkoutViewModel), not at app launch. If the user declines, every
@@ -36,7 +41,17 @@ final class RestNotificationService: NSObject, UNUserNotificationCenterDelegate 
     static let shared = RestNotificationService()
 
     private let center = UNUserNotificationCenter.current()
-    private let restEndIdentifier = "uplift.rest-end"
+    /// Identifiers for the rest-end burst: first buzz plus repeats.
+    private var restEndIdentifiers: [String] {
+        (0..<Self.burstCount).map { "uplift.rest-end.\($0)" }
+    }
+    private static let burstCount = 10
+    private static let burstInterval: TimeInterval = 1.8
+    /// Settings toggle (default on): repeat the buzz like the Watch
+    /// timer instead of a single tap.
+    private var burstEnabled: Bool {
+        UserDefaults.standard.object(forKey: "restRepeatBuzz") as? Bool ?? true
+    }
 
     /// Bumped on every schedule / cancel. The async permission check
     /// captures the current value and only adds the request if it is
@@ -71,8 +86,8 @@ final class RestNotificationService: NSObject, UNUserNotificationCenterDelegate 
     func scheduleRestEnd(at date: Date, exerciseName: String?) {
         scheduleGeneration += 1
         let generation = scheduleGeneration
-        center.removePendingNotificationRequests(withIdentifiers: [restEndIdentifier])
-        center.removeDeliveredNotifications(withIdentifiers: [restEndIdentifier])
+        center.removePendingNotificationRequests(withIdentifiers: restEndIdentifiers)
+        center.removeDeliveredNotifications(withIdentifiers: restEndIdentifiers)
         guard date > Date() else { return }
 
         Task {
@@ -99,8 +114,8 @@ final class RestNotificationService: NSObject, UNUserNotificationCenterDelegate 
     /// linger on the Lock Screen or the watch.
     func cancelRestEnd() {
         scheduleGeneration += 1
-        center.removePendingNotificationRequests(withIdentifiers: [restEndIdentifier])
-        center.removeDeliveredNotifications(withIdentifiers: [restEndIdentifier])
+        center.removePendingNotificationRequests(withIdentifiers: restEndIdentifiers)
+        center.removeDeliveredNotifications(withIdentifiers: restEndIdentifiers)
     }
 
     private func addRestEndRequest(at date: Date, exerciseName: String?, generation: Int) {
@@ -110,29 +125,35 @@ final class RestNotificationService: NSObject, UNUserNotificationCenterDelegate 
         let interval = date.timeIntervalSinceNow
         guard interval > 0 else { return }
 
-        let content = UNMutableNotificationContent()
-        content.title = "休息结束"
-        if let exerciseName, !exerciseName.isEmpty {
-            content.body = "开始下一组：\(exerciseName)"
-        } else {
-            content.body = "开始下一组"
-        }
-        content.sound = .default
-        content.threadIdentifier = "uplift-rest"
+        let count = burstEnabled ? Self.burstCount : 1
+        for index in 0..<count {
+            let content = UNMutableNotificationContent()
+            content.title = "休息结束"
+            if let exerciseName, !exerciseName.isEmpty {
+                content.body = "开始下一组：\(exerciseName)"
+            } else {
+                content.body = "开始下一组"
+            }
+            content.sound = .default
+            content.threadIdentifier = "uplift-rest"
+            // Time-sensitive breaks through Focus modes like a timer;
+            // critical would need a special Apple entitlement.
+            content.interruptionLevel = .timeSensitive
 
-        let trigger = UNTimeIntervalNotificationTrigger(
-            timeInterval: interval,
-            repeats: false
-        )
-        let request = UNNotificationRequest(
-            identifier: restEndIdentifier,
-            content: content,
-            trigger: trigger
-        )
-        // Synchronous add on the main actor: the generation check
-        // above and this call cannot interleave with a cancel, so a
-        // skipped rest can never be re-added behind cancel's back.
-        center.add(request) { _ in }
+            let trigger = UNTimeIntervalNotificationTrigger(
+                timeInterval: interval + Double(index) * Self.burstInterval,
+                repeats: false
+            )
+            let request = UNNotificationRequest(
+                identifier: restEndIdentifiers[index],
+                content: content,
+                trigger: trigger
+            )
+            // Synchronous adds on the main actor: the generation check
+            // above and these calls cannot interleave with a cancel, so
+            // a skipped rest can never be re-added behind cancel's back.
+            center.add(request) { _ in }
+        }
     }
 
     // MARK: - UNUserNotificationCenterDelegate

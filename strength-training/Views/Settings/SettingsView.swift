@@ -37,6 +37,11 @@ struct SettingsView: View {
     @AppStorage("restDurationSeconds")
     private var restDurationSeconds: Int = 90
 
+    /// Repeat the rest-end buzz 10 times like the Watch timer
+    /// (default on). Read by RestNotificationService (same key).
+    @AppStorage("restRepeatBuzz")
+    private var restRepeatBuzz: Bool = true
+
     /// Segmented-control selection for the rest length. Custom values
     /// (anything other than 60 / 90 / 120) show the "custom" segment.
     private var restSelectionBinding: Binding<String> {
@@ -116,10 +121,11 @@ struct SettingsView: View {
                     if restSelectionBinding.wrappedValue == "custom" {
                         Stepper("自定义：\(restDurationSeconds) 秒", value: $restDurationSeconds, in: 30...300, step: 5)
                     }
+                    Toggle("休息结束连续震动", isOn: $restRepeatBuzz)
                 } header: {
                     sectionHeader("组间休息")
                 } footer: {
-                    sectionFooter("每组记完后自动开始休息倒计时，剩余时间会显示在灵动岛和锁屏上；倒计时结束时提示开始下一组，也可以随时跳过。")
+                    sectionFooter("每组记完后自动开始休息倒计时，剩余时间会显示在灵动岛和锁屏上；倒计时结束时手表连续震动提醒开始下一组，记下一组或跳过休息即停，也可以随时跳过。")
                 }
                 .listRowBackground(Color.uplift.surface1)
 

@@ -73,6 +73,12 @@ final class WorkoutViewModel {
     /// Exercise shown in the Live Activity. Follows the Focus screen and
     /// the most recently logged set.
     private var liveActivityExercise: Exercise?
+    /// Last heart rate / calories pushed to the Live Activity and when,
+    /// so live metrics refresh the island / Lock Screen card without
+    /// burning the ActivityKit update budget on every sample.
+    private var lastPushedHeartRate: Int?
+    private var lastPushedCalories: Int?
+    private var lastLiveActivityPushDate: Date?
 
     // MARK: - Apple Watch
 
@@ -180,14 +186,46 @@ final class WorkoutViewModel {
             sessionStartDate: session.date,
             restEndsAt: restEndsAt,
             restTotalSeconds: restTotalSeconds,
-            restFinished: restFinished
+            restFinished: restFinished,
+            heartRate: healthKitService.heartRate.map { Int($0.rounded()) },
+            // 0 with no samples yet means "no data", not a real zero:
+            // the card shows — until calories actually arrive.
+            activeCalories: healthKitService.activeCalories > 0
+                ? Int(healthKitService.activeCalories.rounded())
+                : nil
         )
     }
 
     private func pushLiveActivityUpdate() {
         guard let state = liveActivityState(), let session = activeSession else { return }
         liveActivityService.sync(sessionId: session.id, state: state)
+        lastPushedHeartRate = state.heartRate
+        lastPushedCalories = state.activeCalories
+        lastLiveActivityPushDate = Date()
         pushWatchUpdate()
+    }
+
+    /// Heart rate / calories change far more often than workout events.
+    /// Push them to the Live Activity at most every 20 seconds and only
+    /// when the displayed value changed — except the first heart rate
+    /// of the workout, which goes out immediately so the card does not
+    /// sit on — after data has actually arrived.
+    private func pushLiveActivityMetricsIfNeeded() {
+        guard activeSession != nil else { return }
+        let heartRate = healthKitService.heartRate.map { Int($0.rounded()) }
+        let calories = healthKitService.activeCalories > 0
+            ? Int(healthKitService.activeCalories.rounded())
+            : nil
+        guard heartRate != lastPushedHeartRate || calories != lastPushedCalories else {
+            return
+        }
+        let firstHeartRate = lastPushedHeartRate == nil && heartRate != nil
+        if !firstHeartRate,
+           let lastLiveActivityPushDate,
+           Date().timeIntervalSince(lastLiveActivityPushDate) < 20 {
+            return
+        }
+        pushLiveActivityUpdate()
     }
 
     // MARK: - Apple Watch plumbing
@@ -238,6 +276,9 @@ final class WorkoutViewModel {
 
     private func startLiveActivity(for session: WorkoutSession) {
         liveActivityExercise = exercises(for: session.dayType).first
+        lastPushedHeartRate = nil
+        lastPushedCalories = nil
+        lastLiveActivityPushDate = nil
         guard let state = liveActivityState() else { return }
         liveActivityService.start(sessionId: session.id, state: state)
         pushWatchUpdate()
@@ -273,6 +314,9 @@ final class WorkoutViewModel {
             if Int(self.localElapsedSeconds) % 60 == 0 {
                 self.pushLiveActivityUpdate()
             }
+            // Live heart rate / calories for the island and Lock Screen
+            // card, throttled inside.
+            self.pushLiveActivityMetricsIfNeeded()
         }
     }
 
@@ -395,7 +439,12 @@ final class WorkoutViewModel {
             suspendedSession = nil
             startLocalTimer(from: Date().addingTimeInterval(-localElapsedSeconds))
             if healthKitService.hasLiveSession {
-                healthKitService.resumeWorkout()
+                if !healthKitService.resumeWorkout() {
+                    // Session object existed but had already ended
+                    // (the "transition from Ended state" failure):
+                    // start a fresh session + queries instead.
+                    startHealthKitWorkout()
+                }
             } else {
                 // Session object is gone (app relaunched while
                 // suspended): start fresh instead of resuming air.
@@ -763,8 +812,10 @@ final class WorkoutViewModel {
             // gives newly added read types (workout itself) their
             // one authorization chance. Errors are recorded on the
             // service and shown on the top card, not swallowed.
-            let authorized = await healthKitService.requestAuthorization()
-            guard authorized else { return }
+            // Even when sharing is denied, reading may still be
+            // allowed: startWorkout runs the live sample queries
+            // regardless and only skips the phone session itself.
+            _ = await healthKitService.requestAuthorization()
             do {
                 try await healthKitService.startWorkout()
             } catch {

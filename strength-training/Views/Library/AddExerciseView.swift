@@ -13,10 +13,22 @@ struct AddExerciseView: View {
     @Query(sort: \Exercise.sortOrder, order: .reverse) private var allExercises: [Exercise]
 
     var preselectedDayType: DayType = .chestTriAbs
+    /// When set, the form edits this exercise instead of creating one
+    /// (long-press 编辑 in the exercise library).
+    var editingExercise: Exercise? = nil
 
     @State private var name = ""
     @State private var dayType: DayType = .chestTriAbs
     @State private var muscleGroup = ""
+
+    /// Splits offered in the form. Editing a legacy exercise keeps its
+    /// stored day type selectable so saving does not silently remap it.
+    private var dayTypeOptions: [DayType] {
+        if let editingExercise, editingExercise.dayType.isLegacy {
+            return [editingExercise.dayType] + DayType.selectableCases
+        }
+        return DayType.selectableCases
+    }
 
     private var trimmedName: String {
         name.trimmingCharacters(in: .whitespaces)
@@ -36,11 +48,11 @@ struct AddExerciseView: View {
                     .font(.uplift.text(16, weight: .medium))
                     .foregroundStyle(Color.uplift.fgMuted)
                 Spacer()
-                Text("新建动作")
+                Text(editingExercise == nil ? "新建动作" : "编辑动作")
                     .font(.uplift.text(16, weight: .semibold))
                     .foregroundStyle(Color.uplift.fg)
                 Spacer()
-                Button("添加") { addExercise() }
+                Button(editingExercise == nil ? "添加" : "保存") { saveExercise() }
                     .font(.uplift.text(16, weight: .semibold))
                     .foregroundStyle(trimmedName.isEmpty ? Color.uplift.fgDim : Color.uplift.accent)
                     .disabled(trimmedName.isEmpty)
@@ -59,7 +71,7 @@ struct AddExerciseView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     formLabel("训练日")
                     VStack(spacing: 4) {
-                        ForEach(DayType.selectableCases) { split in
+                        ForEach(dayTypeOptions) { split in
                             Button {
                                 dayType = split
                             } label: {
@@ -104,7 +116,7 @@ struct AddExerciseView: View {
                         .autocorrectionDisabled()
                 }
 
-                Text("新建动作会出现在对应训练日的列表里。")
+                Text(editingExercise == nil ? "新建动作会出现在对应训练日的列表里。" : "修改名称或肌群后，动作库和训练列表会同步更新；历史记录保留。")
                     .font(.uplift.text(12, weight: .medium))
                     .foregroundStyle(Color.uplift.fgDim)
                     .padding(.horizontal, 4)
@@ -117,8 +129,14 @@ struct AddExerciseView: View {
         .presentationDetents([.medium])
         .presentationDragIndicator(.hidden)
         .onAppear {
-            // Legacy pre-selections map to the closest new split.
-            dayType = preselectedDayType.legacyFallbackSplit
+            if let editingExercise {
+                name = editingExercise.name
+                dayType = editingExercise.dayType
+                muscleGroup = editingExercise.muscleGroup
+            } else {
+                // Legacy pre-selections map to the closest new split.
+                dayType = preselectedDayType.legacyFallbackSplit
+            }
         }
     }
 
@@ -148,11 +166,7 @@ struct AddExerciseView: View {
         }
     }
 
-    private func addExercise() {
-        // Compute max sortOrder across all exercises in Swift (avoids
-        // #Predicate enum issue). New exercises go to the bottom of the list.
-        let maxOrder = allExercises.first?.sortOrder ?? -1
-
+    private func saveExercise() {
         // An empty muscle group would fall back to the shoulder category and
         // the exercise could miss its own split, so default it from the split.
         let trimmedMuscle = muscleGroup.trimmingCharacters(in: .whitespaces)
@@ -167,6 +181,18 @@ struct AddExerciseView: View {
             }
         }()
 
+        if let editingExercise {
+            editingExercise.name = trimmedName
+            editingExercise.dayType = dayType
+            editingExercise.muscleGroup = resolvedMuscle
+            try? modelContext.save()
+            dismiss()
+            return
+        }
+
+        // Compute max sortOrder across all exercises in Swift (avoids
+        // #Predicate enum issue). New exercises go to the bottom of the list.
+        let maxOrder = allExercises.first?.sortOrder ?? -1
         let exercise = Exercise(
             name: trimmedName,
             dayType: dayType,

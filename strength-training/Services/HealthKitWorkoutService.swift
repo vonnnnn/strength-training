@@ -58,27 +58,41 @@ final class HealthKitWorkoutService: NSObject {
     /// instead of being swallowed by `try?` at the call site.
     private(set) var lastStartError: String?
 
-    /// True while a session object exists (running or paused).
-    var hasLiveSession: Bool { workoutSession != nil }
+    /// True while a usable session object exists (prepared / running /
+    /// paused). An ended or stopped session object may still be
+    /// referenced briefly; sending it pause/resume events is exactly
+    /// the "Unable to transition ... from the Ended state" failure the
+    /// user saw, so it does not count as live.
+    var hasLiveSession: Bool {
+        guard let workoutSession else { return false }
+        switch workoutSession.state {
+        case .prepared, .running, .paused:
+            return true
+        default:
+            return false
+        }
+    }
 
     /// Chinese, user-visible explanation for missing live data.
     /// nil when data is flowing or it is too early to judge.
+    /// Distinguishes "not authorized to read" from "authorized but no
+    /// samples yet", and stays silent when watch samples are flowing
+    /// even if the phone session itself failed to start.
     var diagnosticMessage: String? {
-        if let lastStartError {
-            return "HealthKit 训练会话启动失败：\(lastStartError)"
+        let hasData = heartRate != nil || activeCalories > 0
+        if hasData { return nil }
+        if authorizationStatus == false {
+            return "Apple 健康未授权读取，心率和热量不显示。请在设置里连接 Apple 健康，并允许 UpLift 读取心率和活动能量（重签安装时需在重签工具中勾选 HealthKit 权限）。"
         }
         guard authorizationStatus == true else { return nil }
-        if !hasLiveSession {
+        guard elapsedSeconds >= 15 else { return nil }
+        if let lastStartError {
+            return "手机训练会话启动失败（\(lastStartError)），且未收到手表心率样本。请确认已在手表上开始体能训练，并在 Apple 健康里允许 UpLift 读取心率和活动能量。"
+        }
+        if !hasLiveSession && !isLiveQueryActive {
             return "HealthKit 训练会话未启动，心率和热量不显示；时间按本地计时。"
         }
-        guard elapsedSeconds >= 15 else { return nil }
-        if heartRate == nil && activeCalories <= 0 {
-            return "HealthKit 会话已启动，但未收到实时心率和热量。iPhone 本身没有心率传感器：请确认手表已佩戴并已在手表上开始体能训练（或连接外接心率设备），并在 Apple 健康里允许 UpLift 读取心率和活动能量。"
-        }
-        if heartRate == nil {
-            return "已收到热量，但未收到实时心率。iPhone 本身没有心率传感器：请确认手表已佩戴并已在手表上开始体能训练，或连接外接心率设备。"
-        }
-        return nil
+        return "已授权，但暂未收到实时心率和热量。iPhone 本身没有心率传感器：请确认手表已佩戴并已在手表上开始体能训练（或连接外接心率设备）。"
     }
 
     // MARK: - Private State
@@ -99,6 +113,11 @@ final class HealthKitWorkoutService: NSObject {
     private var lastHeartRateDate: Date?
     private var heartRateQuery: HKAnchoredObjectQuery?
     private var activeEnergyQuery: HKAnchoredObjectQuery?
+    /// True while the anchored sample queries are running. Deliberately
+    /// independent of the phone workout session: watch-written samples
+    /// must reach the card even when the phone session failed to start
+    /// or has already ended.
+    private var isLiveQueryActive = false
     /// Active-energy samples seen by the anchored query, keyed by
     /// sample UUID so updates / deletions stay correct. Grouped by
     /// source when summed: if phone and watch both write energy for
@@ -178,13 +197,44 @@ final class HealthKitWorkoutService: NSObject {
             lastStartError = "此设备不支持 Apple 健康"
             return
         }
-        guard authorizationStatus == true else {
-            lastStartError = "Apple 健康未授权"
-            return
+
+        // Never reuse a previous session object. A still-usable one is
+        // ended properly first; an ended/stopped leftover is dropped
+        // without sending it any more events.
+        if hasLiveSession {
+            await endWorkout()
+        } else {
+            workoutSession = nil
+            workoutBuilder = nil
         }
 
-        if workoutSession != nil {
-            await endWorkout()
+        // Reset live values and start the sample queries + elapsed
+        // timer BEFORE attempting the phone session, and keep them
+        // running whatever happens to it. The queries are the path
+        // watch-measured heart rate actually takes; gating them on
+        // session success (the old code) meant one session failure
+        // blanked the card for the whole workout.
+        builderCalories = 0
+        queriedCalories = 0
+        energySamplesByID = [:]
+        heartRate = nil
+        lastHeartRateDate = nil
+        activeCalories = 0
+        lastStartError = nil
+        isSessionActive = false
+
+        let startDate = Date()
+        sessionStartDate = startDate
+        elapsedSeconds = 0
+        startLiveSampleQueries(from: startDate)
+        startElapsedTimer()
+
+        guard authorizationStatus == true else {
+            // Sharing denied (or never granted): no phone session,
+            // but the queries above still run in case reading was
+            // allowed. The card explains the authorization state.
+            lastStartError = "Apple 健康未授权"
+            return
         }
 
         let configuration = HKWorkoutConfiguration()
@@ -192,6 +242,7 @@ final class HealthKitWorkoutService: NSObject {
         configuration.locationType = .indoor
 
         do {
+            // Always a brand-new session + builder per workout.
             let session = try HKWorkoutSession(
                 healthStore: healthStore,
                 configuration: configuration
@@ -208,24 +259,11 @@ final class HealthKitWorkoutService: NSObject {
             dataSource.enableCollection(for: HKQuantityType(.heartRate), predicate: nil)
             dataSource.enableCollection(for: HKQuantityType(.activeEnergyBurned), predicate: nil)
             builder.dataSource = dataSource
-            // Delegates were never set before: builder updates and
-            // session failures were invisible, and the 1-second poll
-            // was the only (empty) source.
             session.delegate = self
             builder.delegate = self
 
-            self.workoutSession = session
-            self.workoutBuilder = builder
-            builderCalories = 0
-            queriedCalories = 0
-            energySamplesByID = [:]
-            heartRate = nil
-            lastHeartRateDate = nil
-            activeCalories = 0
-            lastStartError = nil
-
-            let startDate = Date()
-            self.sessionStartDate = startDate
+            workoutSession = session
+            workoutBuilder = builder
 
             session.prepare()
             session.startActivity(with: startDate)
@@ -236,49 +274,60 @@ final class HealthKitWorkoutService: NSObject {
             UserDefaults.standard.set(true, forKey: kIsHKSessionActive)
             UserDefaults.standard.set(startDate, forKey: kHKWorkoutStartDate)
 
-            // Watch-written heart-rate / energy samples (e.g. from a
-            // workout started in the Watch Workout app) land in the
-            // phone's HealthKit store; stream them live as the
-            // fallback source the phone builder cannot provide.
-            startLiveSampleQueries(from: startDate)
-
             // Pull whatever live statistics are already available right
             // away instead of waiting for the first 1-second timer tick.
             updateStatistics()
-            startElapsedTimer()
         } catch {
             // Recorded for the top card; rethrown so the caller knows.
+            // The sample queries and elapsed timer keep running: watch
+            // data can still fill the card without a phone session.
             lastStartError = error.localizedDescription
-            clearState(keepStartError: true)
+            workoutSession = nil
+            workoutBuilder = nil
+            isSessionActive = false
             throw error
         }
     }
 
     func pauseWorkout() {
-        guard workoutSession != nil else {
-            isSessionActive = false
-            return
+        // Only a running session can be paused. Sending pause to an
+        // ended session is the transition error the user saw; drop
+        // the dead object instead.
+        if let workoutSession {
+            if workoutSession.state == .running {
+                workoutSession.pause()
+            } else if workoutSession.state != .paused {
+                self.workoutSession = nil
+                workoutBuilder = nil
+            }
         }
-        workoutSession?.pause()
         isSessionActive = false
         stopElapsedTimer()
         stopLiveSampleQueries()
     }
 
-    func resumeWorkout() {
-        // Previously this set isSessionActive = true even with no
-        // session at all (e.g. resuming after an app relaunch), so
-        // the card believed a session was running when none was.
-        guard workoutSession != nil else {
+    /// Resume a paused session. Returns false when there is no paused
+    /// session to resume (gone, ended, or stopped), so the caller can
+    /// start fresh instead of sending events to a dead session.
+    @discardableResult
+    func resumeWorkout() -> Bool {
+        guard let workoutSession,
+              workoutSession.state == .paused || workoutSession.state == .running
+        else {
+            self.workoutSession = nil
+            workoutBuilder = nil
             isSessionActive = false
-            return
+            return false
         }
-        workoutSession?.resume()
+        if workoutSession.state == .paused {
+            workoutSession.resume()
+        }
         isSessionActive = true
         if let sessionStartDate {
             startLiveSampleQueries(from: sessionStartDate)
         }
         startElapsedTimer()
+        return true
     }
 
     @discardableResult
@@ -289,7 +338,11 @@ final class HealthKitWorkoutService: NSObject {
         }
 
         let endDate = Date()
-        session.end()
+        // Only send end to a session that can still take it; a session
+        // the system already ended would throw a transition error.
+        if session.state == .running || session.state == .paused || session.state == .prepared {
+            session.end()
+        }
 
         do {
             try await builder.endCollection(at: endDate)
@@ -310,7 +363,9 @@ final class HealthKitWorkoutService: NSObject {
             return
         }
 
-        session.end()
+        if session.state == .running || session.state == .paused || session.state == .prepared {
+            session.end()
+        }
 
         do {
             try await builder.endCollection(at: Date())
@@ -472,6 +527,12 @@ final class HealthKitWorkoutService: NSObject {
             guard let self, let start = self.sessionStartDate else { return }
             self.elapsedSeconds = Date().timeIntervalSince(start)
             self.updateStatistics()
+            // Stale heart-rate clearing must also run when there is no
+            // builder (session failed, queries only).
+            if let lastHeartRateDate,
+               Date().timeIntervalSince(lastHeartRateDate) > 60 {
+                self.heartRate = nil
+            }
         }
         RunLoop.main.add(timer, forMode: .common)
         elapsedTimer = timer
@@ -518,7 +579,7 @@ final class HealthKitWorkoutService: NSObject {
         }
     }
 
-    private func clearState(keepStartError: Bool = false) {
+    private func clearState() {
         stopElapsedTimer()
         stopLiveSampleQueries()
         workoutSession = nil
@@ -532,9 +593,7 @@ final class HealthKitWorkoutService: NSObject {
         heartRate = nil
         lastHeartRateDate = nil
         elapsedSeconds = 0
-        if !keepStartError {
-            lastStartError = nil
-        }
+        lastStartError = nil
 
         UserDefaults.standard.set(false, forKey: kIsHKSessionActive)
         UserDefaults.standard.removeObject(forKey: kHKWorkoutStartDate)
@@ -549,6 +608,7 @@ final class HealthKitWorkoutService: NSObject {
     /// own Workout app, its samples sync here and appear live.
     private func startLiveSampleQueries(from startDate: Date) {
         stopLiveSampleQueries()
+        isLiveQueryActive = true
         let predicate = HKQuery.predicateForSamples(
             withStart: startDate,
             end: nil,
@@ -585,6 +645,7 @@ final class HealthKitWorkoutService: NSObject {
     }
 
     private func stopLiveSampleQueries() {
+        isLiveQueryActive = false
         if let heartRateQuery {
             healthStore.stop(heartRateQuery)
             self.heartRateQuery = nil
@@ -604,7 +665,7 @@ final class HealthKitWorkoutService: NSObject {
         )
         let sampleDate = latest.endDate
         DispatchQueue.main.async { [weak self] in
-            guard let self, self.hasLiveSession else { return }
+            guard let self, self.isLiveQueryActive else { return }
             // Ignore out-of-order older samples.
             if let lastHeartRateDate, sampleDate < lastHeartRateDate { return }
             self.heartRate = bpm
@@ -616,7 +677,7 @@ final class HealthKitWorkoutService: NSObject {
         let quantitySamples = (samples as? [HKQuantitySample]) ?? []
         let deletedIDs = (deleted ?? []).map(\.uuid)
         DispatchQueue.main.async { [weak self] in
-            guard let self, self.hasLiveSession else { return }
+            guard let self, self.isLiveQueryActive else { return }
             for sample in quantitySamples {
                 self.energySamplesByID[sample.uuid] = (
                     sourceID: sample.sourceRevision.source.bundleIdentifier,
@@ -656,8 +717,17 @@ extension HealthKitWorkoutService: HKWorkoutSessionDelegate {
             switch toState {
             case .running:
                 self.isSessionActive = true
-            case .paused, .stopped, .ended:
+            case .paused:
                 self.isSessionActive = false
+            case .stopped, .ended:
+                self.isSessionActive = false
+                // Drop the dead session so pause/resume never target
+                // it. endWorkout()/discardWorkout() hold their own
+                // local references, so finishing still works.
+                if self.workoutSession === workoutSession {
+                    self.workoutSession = nil
+                    self.workoutBuilder = nil
+                }
             default:
                 break
             }
@@ -671,6 +741,13 @@ extension HealthKitWorkoutService: HKWorkoutSessionDelegate {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.isSessionActive = false
+            // Drop the dead session so nothing sends it further
+            // events; the sample queries keep running so watch data
+            // can still fill the card.
+            if self.workoutSession === workoutSession {
+                self.workoutSession = nil
+                self.workoutBuilder = nil
+            }
             self.lastStartError = error.localizedDescription
         }
     }
@@ -708,7 +785,7 @@ extension HealthKitWorkoutService: HKLiveWorkoutBuilderDelegate {
             }
         }
         DispatchQueue.main.async { [weak self] in
-            guard let self, self.hasLiveSession else { return }
+            guard let self, self.isLiveQueryActive else { return }
             if let newHeartRate {
                 let sampleDate = newHeartRateDate ?? Date()
                 if self.lastHeartRateDate == nil || sampleDate >= self.lastHeartRateDate! {

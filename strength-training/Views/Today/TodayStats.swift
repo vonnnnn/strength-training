@@ -54,7 +54,7 @@ enum TodayStats {
         cal.firstWeekday = 2   // Monday
         guard let weekStart = cal.dateInterval(of: .weekOfYear, for: now)?.start else { return [] }
 
-        let letters = ["M", "T", "W", "T", "F", "S", "S"]
+        let letters = ["一", "二", "三", "四", "五", "六", "日"]
         return (0..<7).map { offset in
             let dayDate = cal.date(byAdding: .day, value: offset, to: weekStart)!
             let trained = sessions

@@ -6,17 +6,24 @@
 //  Elapsed time and the rest countdown render from dates, so the system
 //  keeps them ticking without the app pushing an update every second.
 //
-//  The compact island deliberately shows only a state icon on the left
-//  and one short value on the right (rest countdown, or sets done).
-//  Showing elapsed mm:ss on the left AND rest mm:ss on the right made
-//  the island stretch almost full-width. Elapsed time is still in the
-//  expanded island and on the Lock Screen, so nothing is lost.
+//  Compact island width: `Text(date, style: .timer)` reserves layout
+//  width for the widest string it might ever show, which stretched the
+//  island almost full-width even though the visible countdown was only
+//  "1:12" (Build #23 feedback). The compact trailing view therefore
+//  pins the timer text to a fixed narrow frame with a scale-down
+//  fallback, so the island stays as tight as the system timer's.
+//
+//  Lock Screen layout follows Apple's own workout card (the mirrored
+//  Watch workout the user pointed at): header row with the current
+//  exercise, one large central timer (rest countdown in orange while
+//  resting, elapsed otherwise), then a three-column metrics row
+//  (heart rate / calories / sets). Generous padding on all sides —
+//  the previous card had no horizontal padding and its content sat
+//  clipped against the card edges.
 //
 //  Animation uses the mechanisms Live Activities actually honour:
-//  numericText content transitions for timer / set-count digits and a
-//  symbol replace transition when the state icon changes. Ordinary
-//  withAnimation / animation modifiers are ignored here, and indefinite
-//  symbol effects may render as a still frame, so neither is used.
+//  numericText content transitions for timer / metric digits and a
+//  symbol replace transition when the state icon changes.
 //
 
 import ActivityKit
@@ -36,10 +43,12 @@ struct WorkoutLiveActivityWidget: Widget {
                     expandedTrailing(context: context)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    expandedBottom(context: context)
+                    metricsRow(state: context.state, valueSize: 17, labelSize: 10)
+                        .padding(.top, 6)
                 }
             } compactLeading: {
                 stateIcon(state: context.state, size: 14)
+                    .frame(width: 18)
             } compactTrailing: {
                 compactTrailing(state: context.state)
             } minimal: {
@@ -51,8 +60,7 @@ struct WorkoutLiveActivityWidget: Widget {
     // MARK: - Compact / minimal island
 
     /// One icon for the current phase: resting, rest finished, or
-    /// training. Replaces the old elapsed-time text on the left, which
-    /// is what stretched the compact island so wide.
+    /// training.
     private func stateIcon(
         state: WorkoutLiveActivityAttributes.ContentState,
         size: CGFloat
@@ -85,129 +93,211 @@ struct WorkoutLiveActivityWidget: Widget {
 
     /// The only text in the compact island: the rest countdown while
     /// resting, otherwise how many sets are done on this exercise.
+    /// Fixed 42pt width: the timer text would otherwise reserve width
+    /// for its widest possible format and stretch the whole island.
+    /// 42pt fits "5:00" (longest custom rest), "下一组" and "12组" at
+    /// 13pt; the scale factor is a safety net, not the normal path.
     @ViewBuilder
     private func compactTrailing(state: WorkoutLiveActivityAttributes.ContentState) -> some View {
-        if let restEndsAt = state.restEndsAt, !state.restFinished {
-            Text(restEndsAt, style: .timer)
-                .font(.system(size: 13, weight: .semibold))
-                .monospacedDigit()
-                .foregroundStyle(.orange)
-                .contentTransition(.numericText(countsDown: true))
-        } else if state.restFinished {
-            Text("下一组")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.green)
-                .contentTransition(.opacity)
-        } else {
-            Text("\(state.setsCompleted)组")
-                .font(.system(size: 13, weight: .semibold))
-                .monospacedDigit()
-                .contentTransition(.numericText(value: Double(state.setsCompleted)))
+        Group {
+            if let restEndsAt = state.restEndsAt, !state.restFinished {
+                Text(restEndsAt, style: .timer)
+                    .foregroundStyle(.orange)
+                    .contentTransition(.numericText(countsDown: true))
+            } else if state.restFinished {
+                Text("下一组")
+                    .foregroundStyle(.green)
+                    .contentTransition(.opacity)
+            } else {
+                Text("\(state.setsCompleted)组")
+                    .contentTransition(.numericText(value: Double(state.setsCompleted)))
+            }
         }
+        .font(.system(size: 13, weight: .semibold))
+        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
+        .frame(width: 42, alignment: .trailing)
     }
 
-    // MARK: - Lock Screen
+    // MARK: - Lock Screen (Apple workout-card layout)
 
     private func lockScreenView(context: ActivityViewContext<WorkoutLiveActivityAttributes>) -> some View {
         let state = context.state
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: "dumbbell.fill")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.orange)
-                Text(state.exerciseName)
-                    .font(.system(size: 16, weight: .bold))
-                    .lineLimit(1)
-                Text(state.dayLabel)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            HStack(spacing: 12) {
-                Label {
-                    Text(state.sessionStartDate, style: .timer)
-                        .monospacedDigit()
-                        .contentTransition(.numericText(countsDown: false))
-                } icon: {
-                    Image(systemName: "clock.fill")
+        return VStack(spacing: 10) {
+            // Header: current exercise + split. While resting the main
+            // timer shows the countdown, so elapsed moves up here small.
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle()
+                        .fill(Color.orange.opacity(0.22))
+                        .frame(width: 34, height: 34)
+                    Image(systemName: "dumbbell.fill")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.orange)
                 }
-                .font(.system(size: 14, weight: .semibold))
-                Text("已完成 \(state.setsCompleted) 组 · 共 \(state.sessionSetsCompleted) 组")
-                    .font(.system(size: 14, weight: .medium))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(state.exerciseName)
+                        .font(.system(size: 17, weight: .bold))
+                        .lineLimit(1)
+                        .contentTransition(.opacity)
+                    Text(state.dayLabel)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                if state.restEndsAt != nil || state.restFinished {
+                    HStack(spacing: 4) {
+                        Image(systemName: "clock.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                        Text(state.sessionStartDate, style: .timer)
+                            .font(.system(size: 13, weight: .semibold))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .frame(width: 52, alignment: .trailing)
+                            .contentTransition(.numericText(countsDown: false))
+                    }
                     .foregroundStyle(.secondary)
-                    .contentTransition(.numericText(value: Double(state.sessionSetsCompleted)))
+                }
             }
-            restRow(state: state)
+
+            mainTimer(state: state, fontSize: 46)
+                .frame(height: 56)
+
+            metricsRow(state: state, valueSize: 22, labelSize: 11)
         }
-        .padding(.vertical, 4)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
         .activityBackgroundTint(Color.black.opacity(0.55))
         .activitySystemActionForegroundColor(.white)
+    }
+
+    /// The one large central timer: rest countdown (orange) while
+    /// resting, an explicit prompt when rest is over, otherwise the
+    /// elapsed workout time.
+    @ViewBuilder
+    private func mainTimer(
+        state: WorkoutLiveActivityAttributes.ContentState,
+        fontSize: CGFloat
+    ) -> some View {
+        if state.restFinished {
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: fontSize * 0.62, weight: .semibold))
+                    .contentTransition(.symbolEffect(.replace))
+                Text("休息结束，开始下一组")
+                    .font(.system(size: fontSize * 0.52, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .contentTransition(.opacity)
+            }
+            .foregroundStyle(.green)
+        } else if let restEndsAt = state.restEndsAt {
+            Text(restEndsAt, style: .timer)
+                .font(.system(size: fontSize, weight: .bold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .foregroundStyle(.orange)
+                .contentTransition(.numericText(countsDown: true))
+        } else {
+            Text(state.sessionStartDate, style: .timer)
+                .font(.system(size: fontSize, weight: .bold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .contentTransition(.numericText(countsDown: false))
+        }
+    }
+
+    /// Three-column metrics row, like the bottom of Apple's workout
+    /// card: heart rate, calories, sets. Missing data shows —.
+    private func metricsRow(
+        state: WorkoutLiveActivityAttributes.ContentState,
+        valueSize: CGFloat,
+        labelSize: CGFloat
+    ) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            metricColumn(
+                value: state.heartRate.map(String.init) ?? "—",
+                valueSize: valueSize,
+                labelSize: labelSize
+            ) {
+                HStack(spacing: 3) {
+                    Image(systemName: "heart.fill")
+                        .foregroundStyle(.red)
+                    Text("心率")
+                }
+            }
+            metricColumn(
+                value: state.activeCalories.map(String.init) ?? "—",
+                valueSize: valueSize,
+                labelSize: labelSize
+            ) {
+                Text("千卡")
+            }
+            metricColumn(
+                value: "\(state.setsCompleted)",
+                valueSize: valueSize,
+                labelSize: labelSize
+            ) {
+                Text("本动作 · 共\(state.sessionSetsCompleted)组")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+        }
+    }
+
+    private func metricColumn<Label: View>(
+        value: String,
+        valueSize: CGFloat,
+        labelSize: CGFloat,
+        @ViewBuilder label: () -> Label
+    ) -> some View {
+        VStack(spacing: 2) {
+            Text(value)
+                .font(.system(size: valueSize, weight: .semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .contentTransition(.numericText(value: Double(value) ?? 0))
+            label()
+                .font(.system(size: labelSize, weight: .medium))
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Dynamic Island (expanded)
 
     private func expandedLeading(context: ActivityViewContext<WorkoutLiveActivityAttributes>) -> some View {
         let state = context.state
-        return VStack(alignment: .leading, spacing: 2) {
-            Text(state.exerciseName)
-                .font(.system(size: 16, weight: .bold))
-                .lineLimit(1)
-                .contentTransition(.opacity)
-            Text(state.dayLabel)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+        return HStack(spacing: 8) {
+            Image(systemName: "dumbbell.fill")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(.orange)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(state.exerciseName)
+                    .font(.system(size: 16, weight: .bold))
+                    .lineLimit(1)
+                    .contentTransition(.opacity)
+                Text(state.dayLabel)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
         }
+        .padding(.leading, 4)
     }
 
     private func expandedTrailing(context: ActivityViewContext<WorkoutLiveActivityAttributes>) -> some View {
-        let state = context.state
-        return VStack(alignment: .trailing, spacing: 2) {
-            Text(state.sessionStartDate, style: .timer)
-                .font(.system(size: 16, weight: .bold))
-                .monospacedDigit()
-                .contentTransition(.numericText(countsDown: false))
-            Text("已完成 \(state.setsCompleted) 组")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.secondary)
-                .contentTransition(.numericText(value: Double(state.setsCompleted)))
-        }
-    }
-
-    private func expandedBottom(context: ActivityViewContext<WorkoutLiveActivityAttributes>) -> some View {
-        restRow(state: context.state)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    // MARK: - Rest row (shared by Lock Screen and expanded island)
-
-    @ViewBuilder
-    private func restRow(state: WorkoutLiveActivityAttributes.ContentState) -> some View {
-        if state.restFinished {
-            Label {
-                Text("休息结束，开始下一组")
-                    .contentTransition(.opacity)
-            } icon: {
-                Image(systemName: "checkmark.circle.fill")
-                    .contentTransition(.symbolEffect(.replace))
-            }
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(.green)
-        } else if let restEndsAt = state.restEndsAt {
-            HStack(spacing: 6) {
-                Image(systemName: "timer")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.orange)
-                    .contentTransition(.symbolEffect(.replace))
-                Text("休息")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(.secondary)
-                Text(restEndsAt, style: .timer)
-                    .font(.system(size: 15, weight: .bold))
-                    .monospacedDigit()
-                    .foregroundStyle(.orange)
-                    .contentTransition(.numericText(countsDown: true))
-            }
-        }
+        // Same main timer as the Lock Screen, sized for the island.
+        // Fixed width + scale-down so an over-an-hour elapsed time
+        // ("1:02:33") shrinks instead of clipping.
+        mainTimer(state: context.state, fontSize: 26)
+            .frame(width: 104, alignment: .trailing)
+            .padding(.trailing, 4)
     }
 }

@@ -70,7 +70,7 @@ struct FocusView: View {
                     dismiss()
                 }
                 Spacer()
-                Text("Lift \(liftIndex) · \(totalLifts)")
+                Text("动作 \(liftIndex)/\(totalLifts)")
                     .textCase(.uppercase)
                     .font(.uplift.text(11, weight: .semibold))
                     .tracking(0.4)

@@ -30,6 +30,11 @@ struct WorkoutLiveActivityAttributes: ActivityAttributes {
         var restTotalSeconds: Int
         /// Rest countdown reached zero; the widget prompts the next set.
         var restFinished: Bool
+        /// Live heart rate in bpm; nil when no sample has arrived
+        /// (the card shows —, never a fake 0).
+        var heartRate: Int?
+        /// Active calories so far; nil when no data yet.
+        var activeCalories: Int?
     }
 
     /// The session this activity belongs to. Stable across updates.

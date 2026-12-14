@@ -18,7 +18,7 @@ struct ThisWeekCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Num(sessionCount, size: 32)
-                    Text("session\(sessionCount == 1 ? "" : "s")")
+                    Text("次训练")
                         .font(.uplift.text(16, weight: .medium))
                         .foregroundStyle(Color.uplift.fgMuted)
                 }
@@ -78,7 +78,6 @@ struct ThisWeekCard: View {
     }
 
     private var statsAccessibilityLabel: String {
-        let plural = sessionCount == 1 ? "" : "s"
         return "本周 \(sessionCount) 次训练，\(volumeText)\(WeightUnit.current.displayName)，\(setCount) 组"
     }
 

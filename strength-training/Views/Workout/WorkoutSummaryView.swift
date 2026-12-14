@@ -49,7 +49,7 @@ struct WorkoutSummaryView: View {
                     .font(.uplift.text(14, weight: .medium))
                     .foregroundStyle(Color.uplift.fgMuted)
                 if let rating = session.effortRating {
-                    Text("Effort \(rating) · \(EffortScale.label(for: rating))")
+                    Text("强度 \(rating) · \(EffortScale.label(for: rating))")
                         .font(.uplift.text(11, weight: .semibold))
                         .foregroundStyle(EffortScale.color(for: rating))
                         .padding(.horizontal, 8)

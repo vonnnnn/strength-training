@@ -199,9 +199,11 @@ struct ExerciseListView: View {
                     .foregroundStyle(Color.uplift.fg)
             }
             (
-                Text("\(completedCount) of \(flatExercises.count)")
+                Text("已完成 ")
+                    .font(.uplift.text(13, weight: .medium))
+                + Text("\(completedCount)/\(flatExercises.count)")
                     .font(.uplift.mono(13, weight: .semibold))
-                + Text(" exercises complete")
+                + Text(" 个动作")
                     .font(.uplift.text(13, weight: .medium))
             )
             .foregroundStyle(Color.uplift.fgMuted)
@@ -226,7 +228,7 @@ struct ExerciseListView: View {
         .padding(.horizontal, 20)
         .padding(.bottom, 14)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(completedCount) of \(flatExercises.count) exercises complete")
+        .accessibilityLabel("已完成 \(completedCount)/\(flatExercises.count) 个动作")
     }
 
     private var modeToggle: some View {
@@ -273,18 +275,21 @@ struct ExerciseListView: View {
                             targetReps: rowData.targetReps,
                             state: rowState(for: exercise, number: index + 1)
                         )
-                    }
-                    .contextMenu {
-                        Button {
-                            replacingExercise = exercise
-                        } label: {
-                            Label("替换动作", systemImage: "arrow.left.arrow.right")
-                        }
-                        Button(role: .destructive) {
-                            workoutVM.removeExerciseFromSession(exercise)
-                            if activeExerciseID == exercise.id { activeExerciseID = nil }
-                        } label: {
-                            Label("从本次训练移除", systemImage: "trash")
+                        // On the row content, not the NavigationLink:
+                        // attached to the link, the long press gets
+                        // swallowed and navigation fires on release.
+                        .contextMenu {
+                            Button {
+                                replacingExercise = exercise
+                            } label: {
+                                Label("替换动作", systemImage: "arrow.left.arrow.right")
+                            }
+                            Button(role: .destructive) {
+                                workoutVM.removeExerciseFromSession(exercise)
+                                if activeExerciseID == exercise.id { activeExerciseID = nil }
+                            } label: {
+                                Label("从本次训练移除", systemImage: "trash")
+                            }
                         }
                     }
                     .buttonStyle(.plain)

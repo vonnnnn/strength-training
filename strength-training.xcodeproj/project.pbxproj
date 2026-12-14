@@ -580,7 +580,7 @@
 			name = UpLiftWatch;
 			productName = UpLiftWatch;
 			productReference = F22DA4799A4BF6E85207DEDC /* UpLiftWatch.app */;
-			productType = "com.apple.product-type.application.watchapp2";
+			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
 

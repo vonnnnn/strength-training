@@ -24,6 +24,7 @@
 //  scheduled at rest end, so the wrist still buzzes.
 //
 
+import Combine
 import Foundation
 import HealthKit
 import UserNotifications
@@ -157,7 +158,9 @@ final class WatchBackgroundWorkout: NSObject, ObservableObject, HKWorkoutSession
         from fromState: HKWorkoutSessionState,
         date: Date
     ) {
-        guard toState == .ended || toState == .failed else { return }
+        // Session failure is handled in workoutSession(_:didFailWithError:)
+        // below; HKWorkoutSessionState has no .failed case.
+        guard toState == .ended else { return }
         Task { @MainActor in
             self.session = nil
             self.isActive = false

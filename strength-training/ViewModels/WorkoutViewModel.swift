@@ -180,7 +180,7 @@ final class WorkoutViewModel {
         let sets = exercise
             .flatMap { currentRecord(for: $0)?.setsArray.sorted { $0.setNumber < $1.setNumber } } ?? []
         let lastSet = sets.last
-        let index = exercise.flatMap { dayExercises.firstIndex(where: { $0.id == exercise.id }) } ?? 0
+        let index = exercise.flatMap { ex in dayExercises.firstIndex(where: { $0.id == ex.id }) } ?? 0
         return [
             "type": "state",
             "workoutActive": true,

@@ -16,25 +16,94 @@ struct HealthKitWorkoutStats {
     let effortRating: Int?
 }
 
+/// Live heart rate / calories during a workout.
+///
+/// Important platform fact behind the Build #22 feedback ("训练时心率
+/// 还是不显示"): an iPhone has no heart-rate sensor. Since iOS 26 the
+/// phone can run an HKWorkoutSession + HKLiveWorkoutBuilder, but its
+/// builder only receives heart rate from an external BLE sensor
+/// (chest strap, AirPods Pro 3 / Powerbeats Pro 2, ...). It does NOT
+/// pull live heart rate from the paired Apple Watch — that path needs
+/// a Watch-primary session mirrored to the phone, which needs the
+/// Watch app installed (currently impossible with the user's
+/// re-signing tool). Polling builder.statistics therefore stayed
+/// nil / 0 no matter how correct the timer was.
+///
+/// So this service now combines three sources, in order:
+/// 1. Builder statistics via HKLiveWorkoutBuilderDelegate (external
+///    sensor / generated calories), with collection for heart rate
+///    and active energy explicitly enabled.
+/// 2. Anchored HealthKit queries for heart-rate and active-energy
+///    samples written during the workout by anything else — e.g. a
+///    workout the user started in the Watch's own Workout app, whose
+///    samples sync into the phone's HealthKit store.
+/// 3. A visible Chinese diagnostic on the top card when neither
+///    source delivers, instead of silently showing — / 0.
 @Observable
-final class HealthKitWorkoutService {
+final class HealthKitWorkoutService: NSObject {
     // MARK: - Public State
 
     var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
-    /// nil = never asked, true = authorized, false = denied
+    /// nil = never asked, true = workout sharing authorized,
+    /// false = denied. NOTE: HealthKit only reveals *sharing*
+    /// status; read permission for heart rate / energy is never
+    /// directly visible, so `true` here does not prove live data
+    /// can be read — see `diagnosticMessage`.
     private(set) var authorizationStatus: Bool?
     private(set) var isSessionActive = false
     private(set) var activeCalories: Double = 0
     private(set) var heartRate: Double?
     private(set) var elapsedSeconds: TimeInterval = 0
+    /// Last start / authorization failure, shown on the top card
+    /// instead of being swallowed by `try?` at the call site.
+    private(set) var lastStartError: String?
+
+    /// True while a session object exists (running or paused).
+    var hasLiveSession: Bool { workoutSession != nil }
+
+    /// Chinese, user-visible explanation for missing live data.
+    /// nil when data is flowing or it is too early to judge.
+    var diagnosticMessage: String? {
+        if let lastStartError {
+            return "HealthKit 训练会话启动失败：\(lastStartError)"
+        }
+        guard authorizationStatus == true else { return nil }
+        if !hasLiveSession {
+            return "HealthKit 训练会话未启动，心率和热量不显示；时间按本地计时。"
+        }
+        guard elapsedSeconds >= 15 else { return nil }
+        if heartRate == nil && activeCalories <= 0 {
+            return "HealthKit 会话已启动，但未收到实时心率和热量。iPhone 本身没有心率传感器：请确认手表已佩戴并已在手表上开始体能训练（或连接外接心率设备），并在 Apple 健康里允许 UpLift 读取心率和活动能量。"
+        }
+        if heartRate == nil {
+            return "已收到热量，但未收到实时心率。iPhone 本身没有心率传感器：请确认手表已佩戴并已在手表上开始体能训练，或连接外接心率设备。"
+        }
+        return nil
+    }
 
     // MARK: - Private State
 
     private let healthStore = HKHealthStore()
     private var workoutSession: HKWorkoutSession?
-    private var workoutBuilder: HKWorkoutBuilder?
+    private var workoutBuilder: HKLiveWorkoutBuilder?
     private var sessionStartDate: Date?
     private var elapsedTimer: Timer?
+
+    /// Builder-reported calories and HealthKit-query calories are
+    /// tracked separately and combined with max(), never added, so
+    /// the same energy arriving through both paths is not doubled.
+    private var builderCalories: Double = 0
+    private var queriedCalories: Double = 0
+    /// When the displayed heart rate was measured; stale values are
+    /// cleared instead of pretending to be live.
+    private var lastHeartRateDate: Date?
+    private var heartRateQuery: HKAnchoredObjectQuery?
+    private var activeEnergyQuery: HKAnchoredObjectQuery?
+    /// Active-energy samples seen by the anchored query, keyed by
+    /// sample UUID so updates / deletions stay correct. Grouped by
+    /// source when summed: if phone and watch both write energy for
+    /// the same minutes, the larger source wins instead of doubling.
+    private var energySamplesByID: [UUID: (sourceID: String, kilocalories: Double)] = [:]
 
     private let kIsHKSessionActive = "hk_isSessionActive"
     private let kHKWorkoutStartDate = "hk_workoutStartDate"
@@ -52,6 +121,9 @@ final class HealthKitWorkoutService {
 
     private var typesToRead: Set<HKObjectType> {
         [
+            // Workout itself must be readable too, otherwise the
+            // post-workout stats query can never find the workout.
+            HKObjectType.workoutType(),
             HKQuantityType(.activeEnergyBurned),
             HKQuantityType(.heartRate),
             HKQuantityType(.workoutEffortScore),
@@ -70,9 +142,13 @@ final class HealthKitWorkoutService {
             )
             let status = healthStore.authorizationStatus(for: HKObjectType.workoutType())
             authorizationStatus = (status == .sharingAuthorized)
+            if authorizationStatus == true {
+                lastStartError = nil
+            }
             return authorizationStatus ?? false
         } catch {
             authorizationStatus = false
+            lastStartError = error.localizedDescription
             return false
         }
     }
@@ -98,7 +174,14 @@ final class HealthKitWorkoutService {
     // MARK: - Workout Session Lifecycle
 
     func startWorkout() async throws {
-        guard isAvailable, authorizationStatus == true else { return }
+        guard isAvailable else {
+            lastStartError = "此设备不支持 Apple 健康"
+            return
+        }
+        guard authorizationStatus == true else {
+            lastStartError = "Apple 健康未授权"
+            return
+        }
 
         if workoutSession != nil {
             await endWorkout()
@@ -108,46 +191,93 @@ final class HealthKitWorkoutService {
         configuration.activityType = .functionalStrengthTraining
         configuration.locationType = .indoor
 
-        let session = try HKWorkoutSession(
-            healthStore: healthStore,
-            configuration: configuration
-        )
-        let builder = session.associatedWorkoutBuilder()
-        builder.dataSource = HKLiveWorkoutDataSource(
-            healthStore: healthStore,
-            workoutConfiguration: configuration
-        )
+        do {
+            let session = try HKWorkoutSession(
+                healthStore: healthStore,
+                configuration: configuration
+            )
+            let builder = session.associatedWorkoutBuilder()
+            let dataSource = HKLiveWorkoutDataSource(
+                healthStore: healthStore,
+                workoutConfiguration: configuration
+            )
+            // Explicitly collect the two types the top card shows.
+            // (On iPhone, heart rate still needs an external sensor
+            // or samples written by the watch — see class comment —
+            // but nothing is left to default-collection chance.)
+            dataSource.enableCollection(for: HKQuantityType(.heartRate), predicate: nil)
+            dataSource.enableCollection(for: HKQuantityType(.activeEnergyBurned), predicate: nil)
+            builder.dataSource = dataSource
+            // Delegates were never set before: builder updates and
+            // session failures were invisible, and the 1-second poll
+            // was the only (empty) source.
+            session.delegate = self
+            builder.delegate = self
 
-        self.workoutSession = session
-        self.workoutBuilder = builder
+            self.workoutSession = session
+            self.workoutBuilder = builder
+            builderCalories = 0
+            queriedCalories = 0
+            energySamplesByID = [:]
+            heartRate = nil
+            lastHeartRateDate = nil
+            activeCalories = 0
+            lastStartError = nil
 
-        let startDate = Date()
-        self.sessionStartDate = startDate
+            let startDate = Date()
+            self.sessionStartDate = startDate
 
-        session.prepare()
-        session.startActivity(with: startDate)
-        try await builder.beginCollection(at: startDate)
+            session.prepare()
+            session.startActivity(with: startDate)
+            try await builder.beginCollection(at: startDate)
 
-        isSessionActive = true
+            isSessionActive = true
 
-        UserDefaults.standard.set(true, forKey: kIsHKSessionActive)
-        UserDefaults.standard.set(startDate, forKey: kHKWorkoutStartDate)
+            UserDefaults.standard.set(true, forKey: kIsHKSessionActive)
+            UserDefaults.standard.set(startDate, forKey: kHKWorkoutStartDate)
 
-        // Pull whatever live statistics are already available right away
-        // instead of waiting for the first 1-second timer tick.
-        updateStatistics()
-        startElapsedTimer()
+            // Watch-written heart-rate / energy samples (e.g. from a
+            // workout started in the Watch Workout app) land in the
+            // phone's HealthKit store; stream them live as the
+            // fallback source the phone builder cannot provide.
+            startLiveSampleQueries(from: startDate)
+
+            // Pull whatever live statistics are already available right
+            // away instead of waiting for the first 1-second timer tick.
+            updateStatistics()
+            startElapsedTimer()
+        } catch {
+            // Recorded for the top card; rethrown so the caller knows.
+            lastStartError = error.localizedDescription
+            clearState(keepStartError: true)
+            throw error
+        }
     }
 
     func pauseWorkout() {
+        guard workoutSession != nil else {
+            isSessionActive = false
+            return
+        }
         workoutSession?.pause()
         isSessionActive = false
         stopElapsedTimer()
+        stopLiveSampleQueries()
     }
 
     func resumeWorkout() {
+        // Previously this set isSessionActive = true even with no
+        // session at all (e.g. resuming after an app relaunch), so
+        // the card believed a session was running when none was.
+        guard workoutSession != nil else {
+            isSessionActive = false
+            return
+        }
         workoutSession?.resume()
         isSessionActive = true
+        if let sessionStartDate {
+            startLiveSampleQueries(from: sessionStartDate)
+        }
         startElapsedTimer()
     }
 
@@ -361,30 +491,235 @@ final class HealthKitWorkoutService {
     private func updateStatistics() {
         guard let builder = workoutBuilder else { return }
 
-        if let energyStats = builder.statistics(for: HKQuantityType(.activeEnergyBurned)) {
-            activeCalories = energyStats.sumQuantity()?.doubleValue(
-                for: .kilocalorie()
-            ) ?? 0
+        if let energyStats = builder.statistics(for: HKQuantityType(.activeEnergyBurned)),
+           let kilocalories = energyStats.sumQuantity()?.doubleValue(for: .kilocalorie()) {
+            builderCalories = kilocalories
+            refreshActiveCalories()
         }
 
-        if let hrStats = builder.statistics(for: HKQuantityType(.heartRate)) {
-            heartRate = hrStats.mostRecentQuantity()?.doubleValue(
-                for: HKUnit.count().unitDivided(by: .minute())
-            )
+        if let hrStats = builder.statistics(for: HKQuantityType(.heartRate)),
+           let bpm = hrStats.mostRecentQuantity()?.doubleValue(
+               for: HKUnit.count().unitDivided(by: .minute())
+           ) {
+            // The sample's own time, not now: polling must not keep
+            // refreshing an old value into looking live, and an old
+            // builder value must not overwrite a fresher queried one.
+            let sampleDate = hrStats.mostRecentQuantityDateInterval()?.end ?? Date()
+            if lastHeartRateDate == nil || sampleDate >= lastHeartRateDate! {
+                heartRate = bpm
+                lastHeartRateDate = sampleDate
+            }
+        }
+        if let lastHeartRateDate,
+                  Date().timeIntervalSince(lastHeartRateDate) > 60 {
+            // No fresh sample for a minute: stop presenting the old
+            // value as if it were live.
+            heartRate = nil
         }
     }
 
-    private func clearState() {
+    private func clearState(keepStartError: Bool = false) {
         stopElapsedTimer()
+        stopLiveSampleQueries()
         workoutSession = nil
         workoutBuilder = nil
         sessionStartDate = nil
         isSessionActive = false
         activeCalories = 0
+        builderCalories = 0
+        queriedCalories = 0
+        energySamplesByID = [:]
         heartRate = nil
+        lastHeartRateDate = nil
         elapsedSeconds = 0
+        if !keepStartError {
+            lastStartError = nil
+        }
 
         UserDefaults.standard.set(false, forKey: kIsHKSessionActive)
         UserDefaults.standard.removeObject(forKey: kHKWorkoutStartDate)
+    }
+
+    // MARK: - Live sample queries (watch-written data fallback)
+
+    /// Stream heart-rate and active-energy samples written to
+    /// HealthKit during this workout by any source. This is how
+    /// watch-measured heart rate can reach the phone card without
+    /// the Watch app: if the user starts a workout in the Watch's
+    /// own Workout app, its samples sync here and appear live.
+    private func startLiveSampleQueries(from startDate: Date) {
+        stopLiveSampleQueries()
+        let predicate = HKQuery.predicateForSamples(
+            withStart: startDate,
+            end: nil,
+            options: .strictStartDate
+        )
+
+        let heartRateQuery = HKAnchoredObjectQuery(
+            type: HKQuantityType(.heartRate),
+            predicate: predicate,
+            anchor: nil,
+            limit: HKObjectQueryNoLimit
+        ) { [weak self] _, samples, _, _, _ in
+            self?.handleHeartRateSamples(samples)
+        }
+        heartRateQuery.updateHandler = { [weak self] _, samples, _, _, _ in
+            self?.handleHeartRateSamples(samples)
+        }
+        self.heartRateQuery = heartRateQuery
+        healthStore.execute(heartRateQuery)
+
+        let energyQuery = HKAnchoredObjectQuery(
+            type: HKQuantityType(.activeEnergyBurned),
+            predicate: predicate,
+            anchor: nil,
+            limit: HKObjectQueryNoLimit
+        ) { [weak self] _, samples, deleted, _, _ in
+            self?.handleEnergySamples(samples, deleted: deleted)
+        }
+        energyQuery.updateHandler = { [weak self] _, samples, deleted, _, _ in
+            self?.handleEnergySamples(samples, deleted: deleted)
+        }
+        self.activeEnergyQuery = energyQuery
+        healthStore.execute(energyQuery)
+    }
+
+    private func stopLiveSampleQueries() {
+        if let heartRateQuery {
+            healthStore.stop(heartRateQuery)
+            self.heartRateQuery = nil
+        }
+        if let activeEnergyQuery {
+            healthStore.stop(activeEnergyQuery)
+            self.activeEnergyQuery = nil
+        }
+    }
+
+    private func handleHeartRateSamples(_ samples: [HKSample]?) {
+        guard let quantitySamples = samples as? [HKQuantitySample],
+              let latest = quantitySamples.max(by: { $0.endDate < $1.endDate })
+        else { return }
+        let bpm = latest.quantity.doubleValue(
+            for: HKUnit.count().unitDivided(by: .minute())
+        )
+        let sampleDate = latest.endDate
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.hasLiveSession else { return }
+            // Ignore out-of-order older samples.
+            if let lastHeartRateDate, sampleDate < lastHeartRateDate { return }
+            self.heartRate = bpm
+            self.lastHeartRateDate = sampleDate
+        }
+    }
+
+    private func handleEnergySamples(_ samples: [HKSample]?, deleted: [HKDeletedObject]?) {
+        let quantitySamples = (samples as? [HKQuantitySample]) ?? []
+        let deletedIDs = (deleted ?? []).map(\.uuid)
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.hasLiveSession else { return }
+            for sample in quantitySamples {
+                self.energySamplesByID[sample.uuid] = (
+                    sourceID: sample.sourceRevision.source.bundleIdentifier,
+                    kilocalories: sample.quantity.doubleValue(for: .kilocalorie())
+                )
+            }
+            for id in deletedIDs {
+                self.energySamplesByID[id] = nil
+            }
+            // Largest single-source total, so phone + watch writing
+            // energy for the same minutes does not double-count.
+            var totalsBySource: [String: Double] = [:]
+            for entry in self.energySamplesByID.values {
+                totalsBySource[entry.sourceID, default: 0] += entry.kilocalories
+            }
+            self.queriedCalories = totalsBySource.values.max() ?? 0
+            self.refreshActiveCalories()
+        }
+    }
+
+    private func refreshActiveCalories() {
+        activeCalories = max(builderCalories, queriedCalories)
+    }
+}
+
+// MARK: - HKWorkoutSessionDelegate
+
+extension HealthKitWorkoutService: HKWorkoutSessionDelegate {
+    nonisolated func workoutSession(
+        _ workoutSession: HKWorkoutSession,
+        didChangeTo toState: HKWorkoutSessionState,
+        from fromState: HKWorkoutSessionState,
+        date: Date
+    ) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            switch toState {
+            case .running:
+                self.isSessionActive = true
+            case .paused, .stopped, .ended:
+                self.isSessionActive = false
+            default:
+                break
+            }
+        }
+    }
+
+    nonisolated func workoutSession(
+        _ workoutSession: HKWorkoutSession,
+        didFailWithError error: Error
+    ) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.isSessionActive = false
+            self.lastStartError = error.localizedDescription
+        }
+    }
+}
+
+// MARK: - HKLiveWorkoutBuilderDelegate
+
+extension HealthKitWorkoutService: HKLiveWorkoutBuilderDelegate {
+    nonisolated func workoutBuilderDidCollectEvent(_ workoutBuilder: HKLiveWorkoutBuilder) {
+        // Pause / resume / lap events: nothing to render.
+    }
+
+    nonisolated func workoutBuilder(
+        _ workoutBuilder: HKLiveWorkoutBuilder,
+        didCollectDataOf collectedTypes: Set<HKSampleType>
+    ) {
+        // Read statistics on the callback thread, publish on main.
+        var newHeartRate: Double?
+        var newHeartRateDate: Date?
+        var newCalories: Double?
+        for case let quantityType as HKQuantityType in collectedTypes {
+            guard let statistics = workoutBuilder.statistics(for: quantityType) else {
+                continue
+            }
+            switch quantityType {
+            case HKQuantityType(.heartRate):
+                newHeartRate = statistics.mostRecentQuantity()?.doubleValue(
+                    for: HKUnit.count().unitDivided(by: .minute())
+                )
+                newHeartRateDate = statistics.mostRecentQuantityDateInterval()?.end
+            case HKQuantityType(.activeEnergyBurned):
+                newCalories = statistics.sumQuantity()?.doubleValue(for: .kilocalorie())
+            default:
+                break
+            }
+        }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.hasLiveSession else { return }
+            if let newHeartRate {
+                let sampleDate = newHeartRateDate ?? Date()
+                if self.lastHeartRateDate == nil || sampleDate >= self.lastHeartRateDate! {
+                    self.heartRate = newHeartRate
+                    self.lastHeartRateDate = sampleDate
+                }
+            }
+            if let newCalories {
+                self.builderCalories = newCalories
+                self.refreshActiveCalories()
+            }
+        }
     }
 }

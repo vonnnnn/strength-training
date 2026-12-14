@@ -93,6 +93,12 @@ final class WorkoutViewModel {
         set { UserDefaults.standard.set(newValue, forKey: "restDurationSeconds") }
     }
 
+    /// iPhone local notification at rest end, mirrored to the Apple
+    /// Watch as a wrist tap. This is the rest reminder that works
+    /// without the Watch app (which the re-signing tool cannot
+    /// install); see RestNotificationService.
+    let restNotificationService = RestNotificationService.shared
+
     /// Rest countdown target; nil when not resting.
     var restEndsAt: Date?
     /// Rest length of the current countdown, in seconds.
@@ -124,6 +130,19 @@ final class WorkoutViewModel {
                 self.pushLiveActivityUpdate()
             }
         }
+        // Buzz the wrist at rest end via an iPhone local notification
+        // mirrored to the watch. Logging the next set early calls
+        // startRest again, which replaces this schedule; skipping,
+        // switching exercise or ending the workout cancels it in
+        // endRest(). The timer above only flips the in-app / island
+        // state — the notification is what fires with the phone
+        // locked and the wrist down.
+        if let restEndsAt {
+            restNotificationService.scheduleRestEnd(
+                at: restEndsAt,
+                exerciseName: liveActivityExercise?.name
+            )
+        }
         pushLiveActivityUpdate()
     }
 
@@ -138,6 +157,12 @@ final class WorkoutViewModel {
         restTimer = nil
         restEndsAt = nil
         restFinished = false
+        // Every path that ends a rest early funnels through here:
+        // skip button, exercise switch, removing the current
+        // exercise, and endLiveActivity() on finish / suspend /
+        // cancel. Cancelling here means the rest-end notification
+        // can never fire for a rest that is already over.
+        restNotificationService.cancelRestEnd()
     }
 
     // MARK: - Live Activity plumbing
@@ -324,6 +349,13 @@ final class WorkoutViewModel {
             // Reopened mid-workout: keep the local clock running from the
             // session's start, even if HealthKit never started.
             startLocalTimer(from: session.date)
+            // The HealthKit session died with the previous launch;
+            // start a fresh one so live heart rate / calories can
+            // flow again instead of showing — / 0 for the rest of
+            // the workout.
+            if !healthKitService.hasLiveSession {
+                startHealthKitWorkout()
+            }
             // Bring the Live Activity back: end anything left over from
             // the previous launch, then start fresh for this session.
             liveActivityService.endAllStaleActivities()
@@ -353,12 +385,22 @@ final class WorkoutViewModel {
     }
 
     func startSession(dayType: DayType) {
+        // Rest-end wrist buzz needs notification permission; ask in
+        // context at workout start, not at app launch. Denial is
+        // fine — island and in-app chip still show the countdown.
+        restNotificationService.requestAuthorizationIfNeeded()
         // Resume a suspended session of the same type
         if let suspended = suspendedSession, suspended.dayType == dayType {
             activeSession = suspended
             suspendedSession = nil
             startLocalTimer(from: Date().addingTimeInterval(-localElapsedSeconds))
-            healthKitService.resumeWorkout()
+            if healthKitService.hasLiveSession {
+                healthKitService.resumeWorkout()
+            } else {
+                // Session object is gone (app relaunched while
+                // suspended): start fresh instead of resuming air.
+                startHealthKitWorkout()
+            }
             startLiveActivity(for: suspended)
             return
         }
@@ -475,6 +517,7 @@ final class WorkoutViewModel {
         case .cancelOnly:
             break
         case .replaceWith(let dayType):
+            restNotificationService.requestAuthorizationIfNeeded()
             let session = WorkoutSession(dayType: dayType)
             modelContext.insert(session)
             try? modelContext.save()
@@ -715,13 +758,17 @@ final class WorkoutViewModel {
 
     private func startHealthKitWorkout() {
         Task {
-            if healthKitService.authorizationStatus == nil {
-                let authorized = await healthKitService.requestAuthorization()
-                if authorized {
-                    try? await healthKitService.startWorkout()
-                }
-            } else if healthKitService.authorizationStatus == true {
-                try? await healthKitService.startWorkout()
+            // Always (re-)request: HealthKit only prompts for types
+            // never decided, so this is silent once granted, and it
+            // gives newly added read types (workout itself) their
+            // one authorization chance. Errors are recorded on the
+            // service and shown on the top card, not swallowed.
+            let authorized = await healthKitService.requestAuthorization()
+            guard authorized else { return }
+            do {
+                try await healthKitService.startWorkout()
+            } catch {
+                print("HealthKit workout start failed: \(error)")
             }
         }
     }

@@ -27,16 +27,16 @@ struct LiveHealthKitCard: View {
         service.authorizationStatus == true
     }
 
-    /// HealthKit session is running but no live data has arrived after
-    /// 10 seconds — the Watch may not be worn, or may be recording a
-    /// different workout at the same time. (The card re-renders every
-    /// second from `localElapsed`, so the hint appears once 10s pass.)
-    private var showNoLiveDataHint: Bool {
-        healthKitConnected
-            && service.isSessionActive
-            && elapsed >= 10
-            && service.heartRate == nil
-            && service.activeCalories <= 0
+    /// Visible diagnostic instead of silently showing — / 0: session
+    /// never started, start failed (with reason), or session running
+    /// but no live data arriving. Start failures show immediately;
+    /// the rest wait a few seconds so normal startup does not flash
+    /// a warning. (The card re-renders every second from
+    /// `localElapsed`, so the hint appears once enough time passes.)
+    private var diagnosticMessage: String? {
+        guard healthKitConnected else { return nil }
+        guard service.lastStartError != nil || elapsed >= 5 else { return nil }
+        return service.diagnosticMessage
     }
 
     var body: some View {
@@ -52,8 +52,8 @@ struct LiveHealthKitCard: View {
                     .foregroundStyle(Color.uplift.fgMuted)
                     .padding(.horizontal, 4)
             }
-            if showNoLiveDataHint {
-                Text("未收到实时心率，请确认手表已佩戴且未同时记录其他体能训练。")
+            if let diagnosticMessage {
+                Text(diagnosticMessage)
                     .font(.uplift.text(11, weight: .medium))
                     .foregroundStyle(Color.uplift.fgMuted)
                     .padding(.horizontal, 4)

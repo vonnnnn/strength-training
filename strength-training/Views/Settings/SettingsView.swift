@@ -42,12 +42,43 @@ struct SettingsView: View {
     @AppStorage("restRepeatBuzz")
     private var restRepeatBuzz: Bool = true
 
-    /// Segmented-control selection for the rest length. Custom values
-    /// (anything other than 60 / 90 / 120) show the "custom" segment.
+    /// Whether the user picked the custom rest length. Stored
+    /// separately from the seconds: deriving the segment from the
+    /// seconds alone made "自定义" unselectable, because tapping it
+    /// changed no seconds, the getter kept returning the preset and
+    /// the selection snapped back before the stepper could appear.
+    @AppStorage("restDurationIsCustom")
+    private var restDurationIsCustom: Bool = false
+
+    /// Segmented-control selection for the rest length. Custom mode
+    /// (flag set, or a legacy non-preset value) shows "custom".
     private var restSelectionBinding: Binding<String> {
         Binding(
-            get: { [60, 90, 120].contains(restDurationSeconds) ? "\(restDurationSeconds)" : "custom" },
-            set: { if let value = Int($0) { restDurationSeconds = value } }
+            get: {
+                if restDurationIsCustom || ![60, 90, 120].contains(restDurationSeconds) {
+                    return "custom"
+                }
+                return "\(restDurationSeconds)"
+            },
+            set: { newValue in
+                if newValue == "custom" {
+                    // Keep the current seconds as the starting point
+                    // for the slider/stepper below.
+                    restDurationIsCustom = true
+                } else if let value = Int(newValue) {
+                    restDurationIsCustom = false
+                    restDurationSeconds = value
+                }
+            }
+        )
+    }
+
+    /// Slider binding for the custom rest length (30–300s, 5s steps);
+    /// dragging beats tapping the stepper dozens of times.
+    private var customRestSliderBinding: Binding<Double> {
+        Binding(
+            get: { Double(restDurationSeconds) },
+            set: { restDurationSeconds = Int($0.rounded()) }
         )
     }
 
@@ -119,7 +150,10 @@ struct SettingsView: View {
                     .padding(.vertical, 4)
                     .listRowBackground(Color.clear)
                     if restSelectionBinding.wrappedValue == "custom" {
-                        Stepper("自定义：\(restDurationSeconds) 秒", value: $restDurationSeconds, in: 30...300, step: 5)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Stepper("自定义：\(restDurationSeconds) 秒", value: $restDurationSeconds, in: 30...300, step: 5)
+                            Slider(value: customRestSliderBinding, in: 30...300, step: 5)
+                        }
                     }
                     Toggle("休息结束连续震动", isOn: $restRepeatBuzz)
                 } header: {

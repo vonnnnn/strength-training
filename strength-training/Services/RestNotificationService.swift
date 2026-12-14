@@ -17,7 +17,7 @@
 //  One rest buzz was too weak (Build #23 feedback: the watch tapped
 //  once, unlike the Watch timer's repeated buzzing). iOS notifications
 //  cannot customise haptic length or rhythm, so rest end now fires a
-//  burst of 10 notifications about 1.8 seconds apart (~16 seconds
+//  burst of 10 notifications about 0.5 seconds apart (~4.5 seconds
 //  total), each mirroring to the wrist. Logging the next set, skipping
 //  the rest, switching exercise, or ending / suspending / cancelling
 //  the workout cancels the whole burst — pending and delivered — so
@@ -46,7 +46,7 @@ final class RestNotificationService: NSObject, UNUserNotificationCenterDelegate 
         (0..<Self.burstCount).map { "uplift.rest-end.\($0)" }
     }
     private static let burstCount = 10
-    private static let burstInterval: TimeInterval = 1.8
+    private static let burstInterval: TimeInterval = 0.5
     /// Settings toggle (default on): repeat the buzz like the Watch
     /// timer instead of a single tap.
     private var burstEnabled: Bool {
